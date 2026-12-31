@@ -7,7 +7,7 @@
   import Icon from "../ui/Icon.svelte";
   import { overlays, type Overlay } from "../ui/overlay.svelte";
   import Sheet from "../ui/Sheet.svelte";
-  let { close }: { o: unknown; close: () => void } = $props(); const go = (s: "todo" | "journal") => { close(); store.go(s); scrollTo({ top: 0 }); }, open = (o: Overlay) => overlays.swap(o), late = $derived(overdue(store.data, store.today).length);
+  let { close }: { o: unknown; close: () => void } = $props(); const go = (s: "todo" | "journal") => { close(); store.go(s); }, open = (o: Overlay) => overlays.swap(o, true), late = $derived(overdue(store.data, store.today).length);
 </script>
 <Sheet title={t("More")} onclose={close}>
   <button class="prof" onclick={() => open({ kind: "profile" })}><Avatar size={44} dot /><span class="grow"><b class="clip">{store.demo ? t("Demo planner") : store.s.name || t("Profile and settings")}</b><span class="small dim clip">{cloud.user?.email ?? (store.demo ? t("A sample") : t("Kept in this browser only"))}</span></span><Icon name="next" size={16} /></button>

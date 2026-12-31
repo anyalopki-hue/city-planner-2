@@ -6,8 +6,10 @@ export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Days are counted in UTC so that daylight saving can never add or drop one. */
-export const toNum = (d: Day) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / MS;
-export const fromNum = (n: number): Day => new Date(n * MS).toISOString().slice(0, 10);
+const nums = new Map<Day, number>(), names = new Map<number, Day>();
+/** Counting days happens thousands of times per change, so each date is worked out once. */
+export const toNum = (d: Day) => { let n = nums.get(d); if (n === undefined) { n = Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / MS; if (nums.size > 20_000) nums.clear(); nums.set(d, n); } return n; };
+export const fromNum = (n: number): Day => { let d = names.get(n); if (d === undefined) { d = new Date(n * MS).toISOString().slice(0, 10); if (names.size > 20_000) names.clear(); names.set(n, d); } return d; };
 export const addDays = (d: Day, n: number) => fromNum(toNum(d) + n);
 export const daysBetween = (a: Day, b: Day) => toNum(b) - toNum(a);
 export const makeDay = (y: number, m: number, d: number): Day => `${y}-${pad(m)}-${pad(d)}`;

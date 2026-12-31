@@ -2,10 +2,11 @@ import { addDays, clockIn, todayIn, weekDays } from "./dates";
 import { db, disk } from "./db";
 import { demoData, DEMO_DAY, DEMO_TIME } from "./demo";
 import { APP, emptyData, newEntry, newTask, normalize, readBackup, uid, Unreadable, VERSION } from "./doc";
-import { amountOn, entryKey, planOn } from "./habits";
+import { amountOn, daysOf, doneOn, entryKey, habitsOf, pausedOn, planOn } from "./habits";
 import { lang, type Lang, setLang, t } from "./i18n.svelte";
 import type { Parsed } from "./parse";
 import type { FileRow } from "./sync";
+import { trail } from "./trail";
 import { carry, occurrenceId, preview, roll, toSeries } from "./tasks";
 import { type Attachment, type Data, type Day, type Goal, type Habit, type JournalEntry, type Key, KEYS, type Settings, type Task } from "./types";
 import { fromBase64, keyFrom, type Lock, newSalt, openBytes, seal, sealBytes, toBase64, unseal } from "./vault";
@@ -20,7 +21,7 @@ export interface Link { touched(before: Data, after: Data, keys: Key[]): void; c
 type Patch = Partial<Data>;
 interface Step { id: number; before: Patch; after: Patch }
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-const quiet = matchMedia("(prefers-reduced-motion: reduce)");
+const quiet = matchMedia("(prefers-reduced-motion: reduce)"), /** A list and its details stand side by side. */ roomy = matchMedia("(min-width: 1241px)");
 const parse = (): { screen: Screen; id: string } => { const [s, id] = location.hash.slice(2).split("/"); return { screen: SCREENS.find((x) => x === s) ?? "today", id: id ? decodeURIComponent(id) : "" }; };
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const rowId = (r: unknown) => (isObj(r) ? (r.id as string) : undefined);
@@ -58,7 +59,7 @@ class Store {
   constructor() {
     const l = disk.get("lang"); setLang(l === "ru" || l === "en" ? l : "en");
     quiet.addEventListener("change", (e) => (this.systemCalm = e.matches));
-    addEventListener("hashchange", () => { const p = parse(); this.screen = p.screen; this.focusId = p.id; });
+    addEventListener("hashchange", (e) => { const p = parse(), i = e.oldURL.indexOf("#"); trail.leaving(i < 0 ? "" : e.oldURL.slice(i)); this.screen = p.screen; this.focusId = p.id; trail.scroll(trail.place(location.hash)); });
     addEventListener("pagehide", () => this.flush()); document.addEventListener("visibilitychange", () => { if (document.hidden) { this.flush(); this.left = Date.now(); } else { this.tick(); if (this.s.lockAway && this.lock === "unlocked" && this.left && Date.now() - this.left > 300_000) void this.lockNow(); } }); addEventListener("focus", () => this.tick()); addEventListener("pageshow", () => this.tick());
     if (this.channel) this.channel.onmessage = (e: MessageEvent<{ space: string; gone?: boolean }>) => { if (!this.mode || e.data.space !== this.space) return; if (e.data.gone) this.forget(); else void this.refresh(); };
     const next = () => { this.tick(); setTimeout(next, 60_000 - (Date.now() % 60_000) + 30); }; setTimeout(next, 60_000 - (Date.now() % 60_000) + 30);
@@ -89,7 +90,7 @@ class Store {
   /** Opens a planner. One that is not on this device yet begins empty, or with what the caller gives. */
   async open(mode: Mode, space: string = mode, ready = true) {
     this.flush(); await this.saving; this.key = null; const d = await this.read(space); this.past = []; this.toast = null; this.trouble = ""; this.started = Date.now(); this.space = space; this.link = null; if (!ready) this.mode = "";
-    if (d) this.data = d; else { this.lock = ""; this.key = this.seal = null; this.data = mode === "demo" ? demoData() : this.fresh(); if (ready) this.begin(mode, true); return; }
+    if (d) { this.data = d; void this.sweep(space); } else { this.lock = ""; this.key = this.seal = null; this.data = mode === "demo" ? demoData() : this.fresh(); if (ready) this.begin(mode, true); return; }
     if (ready) this.begin(mode);
   }
   begin(mode: Mode, fresh = false) { if (fresh) this.mark(KEYS); this.mode = mode; this.speak(); this.today = this.day = "2000-01-01"; this.tick(); if (mode !== "demo") { this.newDay(); void this.copyDay(); } }
@@ -130,7 +131,7 @@ class Store {
   }
   undo(id = this.past.at(-1)?.id ?? 0) { const i = this.past.findIndex((s) => s.id === id); if (i < 0) return; const [s] = this.past.splice(i, 1); this.put(revert(this.data, s!)); if (this.toast?.step === id) this.toast = null; }
   say(text: string, step = 0) { const id = Date.now() + Math.random(); this.toast = { id, text, step }; clearTimeout(this.toastTimer); this.toastTimer = window.setTimeout(() => { if (this.toast?.id === id) this.toast = null; }, step ? 6000 : 3800); }
-  go(screen: Screen, id = "") { const h = `#/${screen}${id ? "/" + encodeURIComponent(id) : ""}`; if (location.hash !== h) history.pushState(null, "", h); this.screen = screen; this.focusId = id; }
+  go(screen: Screen, id = "") { const h = `#/${screen}${id ? "/" + encodeURIComponent(id) : ""}`, other = screen !== this.screen, up = !other && !!this.focusId && !id; trail.go(h); this.screen = screen; this.focusId = id; if (other || !roomy.matches) trail.scroll(up ? trail.place(h) : 0); }
   set(p: Partial<Settings>) { this.put({ settings: { ...this.s, ...p } }); }
 
   // ————— tasks —————
@@ -159,23 +160,58 @@ class Store {
   }
   trash(ids: string[]) { const now = new Date().toISOString(); this.editMany(ids, { trashedAt: now }, ids.length > 1 ? t("{n} tasks moved to Trash", { n: ids.length }) : t("Moved to Trash")); }
   restore(ids: string[]) { this.editMany(ids, { trashedAt: null }, t("Restored")); }
-  erase(ids: string[]) { this.act((d) => ({ tasks: d.tasks.filter((x) => !ids.includes(x.id)) }), t("Deleted for good")); }
+  erase(ids: string[]) { this.scrap(ids); }
   /** Moves tasks to a date. A repeating task leaves its row for this one day. */
   moveTo(ids: string[], date: Day | null, text = "") { this.editMany(ids, (x) => ({ date, box: date ? x.box : "anytime" }), text); }
   tomorrow(ids: string[]) { this.moveTo(ids, addDays(this.today, 1), ids.length > 1 ? t("{n} tasks moved to tomorrow", { n: ids.length }) : t("Moved to tomorrow")); }
 
+  copyTask(id: string) { const x = this.task(id); if (!x) return; const { id: _i, seriesId: _s, doneOn: _d, doneAt: _a, createdAt: _c, trashedAt: _t, ...rest } = x; this.addTask({ ...rest, archived: false, subs: rest.subs.map((s) => ({ ...s, id: uid(), done: false })), sort: rest.sort + 0.5 }, t("Copied")); }
+
   // ————— habits, energy, mood —————
+  editHabit(id: string, v: Partial<Habit>, text = "") { this.act((d) => ({ habits: d.habits.map((h) => (h.id === id ? { ...h, ...v } : h)) }), text); }
+  pausedNow = (h: Habit) => pausedOn(h, this.today); kept = (h: Habit, day: Day) => doneOn(this.data.entries, h, day);
+  pauseHabit(h: Habit) { const now = this.today, p = this.pausedNow(h); this.editHabit(h.id, { pauses: p ? h.pauses.map((x) => (x.from <= now && (!x.to || x.to >= now) ? { ...x, to: addDays(now, -1) } : x)).filter((x) => !x.to || x.to >= x.from) : [...h.pauses, { from: now, to: null }] }, p ? t("The habit goes on") : t("Paused. These days will not count as missed.")); }
+  archiveHabit(h: Habit) { this.editHabit(h.id, { archivedOn: h.archivedOn ? null : this.today }, h.archivedOn ? t("Back among your habits") : t("Moved to the archive")); }
+  copyHabit(h: Habit) { const n: Habit = { ...h, id: uid(), start: this.today, end: h.end && h.end < this.today ? null : h.end, archivedOn: null, pauses: [], plans: [{ ...planOn(h, this.today), from: this.today }], sort: h.sort + 0.5 }; this.act((d) => ({ habits: [...d.habits, n] }), t("Copied")); }
+  /** A deleted habit keeps its days until the Trash is emptied. It also counts as archived, so an older copy of the app does not show it as active. */
+  trashHabit(h: Habit) { this.editHabit(h.id, { trashedAt: new Date().toISOString(), archivedOn: h.archivedOn ?? this.today }, t("Moved to Trash")); if (this.focusId === h.id) this.go("habits"); }
+
+  // ————— how a section was last looked at —————
+  /** Chosen filters, orders and views stay on this device; anything that no longer makes sense falls back to `base`. */
+  view<T extends object>(name: string, base: T): T { try { const v = (JSON.parse(disk.get(`${this.space}/view`) ?? "{}") as Record<string, Partial<T>>)[name] ?? ({} as Partial<T>), r = { ...base }; for (const k in base) if (typeof v[k] === typeof base[k]) r[k] = v[k]!; return r; } catch { return { ...base }; } }
+  keepView(name: string, v: object) { if (!this.mode) return; let all: Record<string, unknown> = {}; try { all = JSON.parse(disk.get(`${this.space}/view`) ?? "{}"); } catch { /* unreadable */ } const next = JSON.stringify({ ...all, [name]: v }); if (next !== disk.get(`${this.space}/view`)) disk.set(`${this.space}/view`, next); }
+
+  // ————— the Trash —————
+  /** Everything deleted besides tasks. */
+  get bin() { const d = this.data, l: { id: string; kind: "habit" | "goal" | "entry"; name: string; day?: Day }[] = []; for (const h of d.habits) if (h.trashedAt) l.push({ id: h.id, kind: "habit", name: h.name }); for (const g of d.goals) if (g.trashedAt) l.push({ id: g.id, kind: "goal", name: g.title }); for (const j of d.journal) if (j.trashedAt) l.push({ id: j.id, kind: "entry", name: j.title, day: j.date }); return l; }
+  bring(id: string) {
+    this.act((d) => { const j = d.journal.find((x) => x.id === id); if (!j) return { habits: d.habits.map((h) => (h.id === id ? { ...h, trashedAt: null, archivedOn: null } : h)), goals: d.goals.map((g) => (g.id === id ? { ...g, trashedAt: null } : g)) };
+      // A day has one entry: when a new one was written meanwhile, the old words go below it.
+      const live = d.journal.find((x) => x.date === j.date && !x.trashedAt), at = new Date().toISOString(); return { journal: live ? d.journal.filter((x) => x.id !== id).map((x) => (x.id === live.id ? { ...x, title: x.title || j.title, html: x.html + j.html, answers: { ...j.answers, ...x.answers }, tags: [...new Set([...x.tags, ...j.tags])], files: [...new Set([...x.files, ...j.files])], sleep: x.sleep ?? j.sleep, updatedAt: at } : x)) : d.journal.map((x) => (x.id === id ? { ...x, trashedAt: null, updatedAt: at } : x)) }; }, t("Restored"));
+  }
+  /** Removes for good; still one step that can be taken back while the app is open. */
+  scrap(ids: string[]) {
+    const s = new Set(ids), used = new Set(this.data.journal.filter((x) => !s.has(x.id)).flatMap((x) => x.files)), files = new Set(this.data.journal.filter((x) => s.has(x.id)).flatMap((x) => x.files).filter((f) => !used.has(f)));
+    if (files.size) disk.set(`${this.space}/gone`, JSON.stringify([...this.gone(), ...files]));
+    this.act((d) => ({ ...(files.size ? { attachments: d.attachments.filter((a) => !files.has(a.id)) } : {}), tasks: d.tasks.filter((x) => !s.has(x.id)), goals: d.goals.filter((x) => !s.has(x.id)).map((g) => (g.parentId && s.has(g.parentId) ? { ...g, parentId: null } : g)), milestones: d.milestones.filter((m) => !s.has(m.goalId)), journal: d.journal.filter((x) => !s.has(x.id)), ...(d.habits.some((h) => s.has(h.id)) ? { habits: d.habits.filter((h) => !s.has(h.id)), entries: Object.fromEntries(Object.entries(d.entries).filter(([k]) => !s.has(k.slice(0, k.lastIndexOf("|"))))) } : {}) }), t("Deleted for good")); }
+  /** Photos and recordings of entries deleted for good. Their bytes wait for the next start, so that Undo can still bring them back. */
+  private gone(space = this.space): string[] { try { const l = JSON.parse(disk.get(`${space}/gone`) ?? "[]"); return Array.isArray(l) ? l.map(String) : []; } catch { return []; } }
+  private async sweep(space: string) { const list = this.gone(space); if (!list.length) return; const kept = new Set(this.data.attachments.map((a) => a.id)); disk.drop(`${space}/gone`); await db.drop("files", list.filter((id) => !kept.has(id)).map((id) => `${space}/${id}`)).catch(() => {}); }
+  trashEntry(id: string) { const at = new Date().toISOString(); this.act((d) => ({ journal: d.journal.map((x) => (x.id === id ? { ...x, trashedAt: at } : x)) }), t("Moved to Trash")); }
+
   setAmount(h: Habit, day: Day, n: number) { if (day > this.today) return; const v = Math.max(0, Math.round(n * 100) / 100); this.act((d) => { const entries = { ...d.entries }, k = entryKey(h.id, day); if (v) entries[k] = v; else delete entries[k]; return { entries }; }); this.closeRegular(); }
   toggleHabit(h: Habit, day: Day) { const target = planOn(h, day).target; this.setAmount(h, day, amountOn(this.data.entries, h, day) >= target ? 0 : target); }
   setEnergy(day: Day, v: number) { const at = new Date().toISOString(); this.act((d) => { const was = d.energy[day], log = was?.log ?? [], last = log.at(-1), quick = last && Date.parse(at) - Date.parse(last.at) < 60_000; return { energy: { ...d.energy, [day]: { v, log: [...(quick ? log.slice(0, -1) : log), { at, v }].slice(-24) } } }; }); }
   setMood(day: Day, v: number | null) { this.act((d) => { const mood = { ...d.mood }; if (v) mood[day] = v; else delete mood[day]; return { mood }; }); }
 
   // ————— goals —————
+  editGoal(id: string, v: Partial<Goal>, text = "") { this.act((d) => ({ goals: d.goals.map((g) => (g.id === id ? { ...g, ...v } : g)) }), text); }
+  copyGoal(g: Goal) { const n: Goal = { ...g, id: uid(), current: g.start, history: [], doneOn: null, archivedOn: null, trashedAt: null, from: g.due && g.due < this.today ? g.from : this.today, sort: g.sort + 0.5 }; this.act((d) => ({ goals: [...d.goals, n], milestones: [...d.milestones, ...d.milestones.filter((m) => m.goalId === g.id).map((m) => ({ ...m, id: uid(), goalId: n.id, doneOn: null }))] }), t("Copied")); }
   private moved(g: Goal, value: number, note = ""): Goal { const history = [...g.history.filter((x) => x.at !== this.today), { at: this.today, value, note }], hit = g.target > g.start ? value >= g.target : value <= g.target; return { ...g, current: value, history, doneOn: hit ? (g.doneOn ?? this.today) : null }; }
   setGoalValue(id: string, value: number, note = "") { this.act((d) => ({ goals: d.goals.map((g) => (g.id === id ? this.moved(g, Math.round(value * 100) / 100, note) : g)) }), t("Progress saved")); }
   toggleMilestone(id: string) { this.act((d) => { const milestones = d.milestones.map((m) => (m.id === id ? { ...m, doneOn: m.doneOn ? null : this.today } : m)), gid = milestones.find((m) => m.id === id)!.goalId, all = milestones.filter((m) => m.goalId === gid), full = all.every((m) => m.doneOn); return { milestones, goals: d.goals.map((g) => (g.id === gid && g.type === "steps" && full !== !!g.doneOn ? { ...g, doneOn: full ? this.today : null } : g)) }; }); }
   /** Goals about regularity finish by themselves when their habits reach the number. */
-  private closeRegular() { const d = this.data; for (const g of d.goals) if (g.type === "regular" && !g.trashedAt) { let n = 0; for (const h of d.habits) if (h.goalId === g.id) for (const k in d.entries) { const i = k.lastIndexOf("|"), at = k.slice(i + 1); if (k.slice(0, i) === h.id && at >= g.from && (!g.due || at <= g.due) && d.entries[k]! >= planOn(h, at).target) n++; } const full = n >= g.target; if (full !== !!g.doneOn) this.put({ goals: this.data.goals.map((x) => (x.id === g.id ? { ...x, doneOn: full ? this.today : null } : x)) }); } }
+  private closeRegular() { const d = this.data; for (const g of d.goals) if (g.type === "regular" && !g.trashedAt) { let n = 0; for (const h of habitsOf(d)) if (h.goalId === g.id) for (const at of daysOf(d.entries, h.id)) if (at >= g.from && (!g.due || at <= g.due) && amountOn(d.entries, h, at) >= planOn(h, at).target) n++; const full = n >= g.target; if (full !== !!g.doneOn) this.put({ goals: this.data.goals.map((x) => (x.id === g.id ? { ...x, doneOn: full ? this.today : null } : x)) }); } }
 
   // ————— journal and files —————
   entryOf = (day: Day) => this.data.journal.find((j) => j.date === day && !j.trashedAt) ?? null;
@@ -212,7 +248,7 @@ class Store {
   /** Nothing of this planner stays on the screen or in memory, and nothing more is written. */
   forget() { clearTimeout(this.saveTimer); this.dirty.clear(); this.link = null; this.mode = ""; this.space = ""; this.past = []; this.toast = null; this.trouble = ""; this.key = this.seal = null; this.lock = ""; this.data = emptyData(); this.focusId = ""; }
   /** Removes one stored planner from this device, in every open tab. */
-  async erasePlanner(space: string) { await this.saving; for (const s of ["kv", "files", "copies"] as const) await db.drop(s, (await db.keys(s)).map(String).filter((k) => k.startsWith(space + "/") || (space === "own" && s === "copies" && /^(day|damaged)\//.test(k)))); disk.drop(`${space}/pending`); disk.drop(`${space}/all`); this.channel?.postMessage({ space, gone: true }); }
+  async erasePlanner(space: string) { await this.saving; for (const s of ["kv", "files", "copies"] as const) await db.drop(s, (await db.keys(s)).map(String).filter((k) => k.startsWith(space + "/") || (space === "own" && s === "copies" && /^(day|damaged)\//.test(k)))); disk.drop(`${space}/view`); disk.drop(`${space}/gone`); disk.drop(`${space}/pending`); disk.drop(`${space}/all`); this.channel?.postMessage({ space, gone: true }); }
   /** The planner without an account, read without opening it. */
   async peekOwn(pass = ""): Promise<{ data: Data; sealed: boolean; wrong: boolean } | null> { const raw: Record<string, unknown> = {}; try { for (const k of KEYS) raw[k] = await db.get("kv", `own/${k}`); } catch { return null; } const left = disk.get("own/pending"); if (left) try { Object.assign(raw, JSON.parse(left)); } catch { /* unreadable */ } if (raw.settings === undefined) return null; const l = raw.journal, sealed = isObj(l) && typeof l.salt === "string"; let wrong = false; if (sealed) { raw.journal = []; if (pass) try { raw.journal = await unseal(await keyFrom(pass, l.salt as string), l as unknown as Lock); } catch { wrong = true; } } return { data: normalize(raw).data, sealed, wrong }; }
   hasOwn = async () => { try { return (await db.get("kv", "own/settings")) !== undefined; } catch { return !!disk.get("own/all"); } };

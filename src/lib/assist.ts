@@ -1,6 +1,6 @@
 import { addDays, addMonths, daysBetween, periodAt, weekDays } from "./dates";
 import { forecast, goalAlive, progressAt } from "./goals";
-import { active, met, plannedOn, doneOn, weekTally } from "./habits";
+import { active, met, plannedOn, doneOn, weekTally, habitsOf } from "./habits";
 import { energyIn, mean } from "./metrics";
 import { inOrder, open, overdue, periodOf, tasksOn } from "./tasks";
 import type { Data, Day, Task } from "./types";
@@ -36,7 +36,7 @@ export function planWeek(d: Data, days: Day[], today: Day): Move[] {
 export interface Look { done: number; total: number; late: number; habits: number; planned: number; energy: number | null; slow: { id: string; title: string; date: Day }[]; missed: { id: string; name: string; done: number; goal: number }[]; full: { day: Day; minutes: number }[] }
 /** A short look at the week, only from what is in the planner. */
 export function lookWeek(d: Data, today: Day, ws: number): Look {
-  const days = weekDays(today, ws), all = days.flatMap((x) => tasksOn(d, x, today)), past = days.filter((x) => x <= today); let habits = 0, planned = 0; for (const h of d.habits) for (const x of past) if (plannedOn(h, x, d.offDays) && h.plans.every((p) => p.every === "day")) { planned++; if (doneOn(d.entries, h, x)) habits++; }
+  const days = weekDays(today, ws), all = days.flatMap((x) => tasksOn(d, x, today)), past = days.filter((x) => x <= today); let habits = 0, planned = 0; for (const h of habitsOf(d)) for (const x of past) if (plannedOn(h, x, d.offDays) && h.plans.every((p) => p.every === "day")) { planned++; if (doneOn(d.entries, h, x)) habits++; }
   const e = mean(energyIn(d, days[0]!, today).map((x) => x.v));
   return { done: all.filter((t) => t.doneOn).length, total: all.length, late: overdue(d, today).length, habits, planned, energy: e === null ? null : Math.round(e), slow: d.goals.filter((g) => goalAlive(g) && !g.doneOn).flatMap((g) => { const f = forecast(d, g, today); return f?.late ? [{ id: g.id, title: g.title, date: f.date }] : []; }).slice(0, 3), missed: active(d, today).map((h) => ({ h, t: weekTally(d.entries, h, days[0]!, d.offDays) })).filter(({ t }) => t.goal > 0 && !met(t)).map(({ h, t }) => ({ id: h.id, name: h.name, done: t.done, goal: t.goal })).sort((a, b) => a.done / a.goal - b.done / b.goal).slice(0, 3), full: days.filter((x) => x >= today).map((day) => ({ day, minutes: load(tasksOn(d, day, today)) })).filter((x) => x.minutes > room(usual(d, x.day, today))) };
 }

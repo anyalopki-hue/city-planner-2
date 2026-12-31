@@ -39,7 +39,7 @@ ul, ol { list-style: none; padding: 0; } a { color: inherit; } h1, h2, h3 { font
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ——— layer 1: the space behind everything ——— */
-.space { position: fixed; inset: 0; z-index: -2; background: var(--page); filter: brightness(var(--depth, 1)); }
+.space { position: fixed; inset: 0; z-index: -2; background: var(--page); filter: var(--dim, none); }
 .space::after { content: ""; position: absolute; inset: 0; background: var(--grain); opacity: .28; }
 
 /* ——— layer 2: matte panels ——— */
@@ -47,8 +47,9 @@ ul, ol { list-style: none; padding: 0; } a { color: inherit; } h1, h2, h3 { font
 .panel::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--field); background-size: var(--field-w) var(--field-h); background-position: calc(-1px * var(--x, 0)) calc(-1px * var(--y, 0)); box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 0 var(--rim-top); }
 .panel::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--grain); opacity: .15; pointer-events: none; }
 /* A faint light follows the pointer across the panel under it. */
-@property --lamp { syntax: "<number>"; inherits: false; initial-value: 0; }
-.panel::after { background: radial-gradient(300px circle at var(--lx, 50%) var(--ly, 0px), rgb(255 250 240 / var(--lamp)), transparent 72%), var(--grain); transition: --lamp .5s var(--ease); } .panel.near::after { --lamp: .3; }
+.lamp { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .5s var(--ease); } .lamp.lit { opacity: 1; } .lamp i { position: absolute; left: -300px; top: -300px; width: 600px; height: 600px; background: radial-gradient(300px circle, rgb(255 250 240 / .045), transparent 72%); will-change: transform; }
+/* The light of a panel is painted once and kept, so a change inside the panel repaints only the change. */
+.panel::before { will-change: transform; }
 
 /* ——— layer 3: glass that floats over content ——— */
 .glass { position: relative; isolation: isolate; background: linear-gradient(170deg, rgb(110 114 132 / .5), rgb(60 68 81 / .56)); -webkit-backdrop-filter: blur(26px) saturate(1.35); backdrop-filter: blur(26px) saturate(1.35); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), inset 0 1px 0 rgb(255 255 255 / .2), 0 2px 6px rgb(4 4 10 / .14), 0 26px 56px -22px rgb(4 4 10 / .6); }
@@ -115,3 +116,4 @@ html.dragging, html.dragging * { cursor: grabbing !important; user-select: none;
 
 /* A line of text shows its caret; a thin underline is enough to mark it for the keyboard. */
 :is(input:not([type="range"], [type="checkbox"], [type="color"], [type="file"]), textarea, [contenteditable]):focus-visible { outline: 0; } :is(input:not([type="range"], [type="checkbox"], [type="color"], [type="file"]), textarea):not(.inp):focus-visible { box-shadow: 0 1.5px 0 rgb(244 247 236 / .38); }
+@media (pointer: coarse) { [data-ctx] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } [data-ctx] input { -webkit-user-select: text; user-select: text; } }

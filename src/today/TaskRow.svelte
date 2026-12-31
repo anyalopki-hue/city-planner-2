@@ -7,21 +7,24 @@
   import Check from "../ui/Check.svelte";
   import Icon from "../ui/Icon.svelte";
   import { overlays } from "../ui/overlay.svelte";
+  import { actions } from "../ui/context.svelte";
+  import { taskDeeds } from "../ui/deeds";
+  import { taps } from "../ui/names";
+  import Rename from "../ui/Rename.svelte";
   import { swipe } from "../ui/swipe";
   let { task, leaving = false, editing = false, showDate = false, compact = false, onfinish }: { task: Task; leaving?: boolean; editing?: boolean; showDate?: boolean; compact?: boolean; onfinish: (title: HTMLElement, box: HTMLElement) => void } = $props();
-  let title: HTMLElement, box: HTMLElement;
+  let title = $state<HTMLElement>(), box: HTMLElement, naming = $state(false); const tap = taps();
   const cat = $derived(store.data.categories.find((c) => c.id === task.categoryId)), series = $derived(task.seriesId ? store.data.series.find((s) => s.id === task.seriesId) : null), subs = $derived(task.subs.filter((s) => s.done).length), late = $derived(!!task.deadline && !task.doneOn && task.deadline < store.today);
-  const tick = () => { if (task.doneOn && !leaving) store.complete(task.id, false); else if (!leaving) onfinish(title, box.querySelector<HTMLElement>(".check")!); };
+  const tick = () => { if (task.doneOn && !leaving) store.complete(task.id, false); else if (!leaving && title) onfinish(title, box.querySelector<HTMLElement>(".check")!); };
 </script>
 
 <div class="row" class:leaving class:compact class:done={task.doneOn && !leaving} use:swipe={{ right: leaving ? undefined : tick, left: leaving || task.doneOn ? undefined : () => store.tomorrow([task.id]) }}>
   <span class="under r" aria-hidden="true"><Icon name="check" size={20} stroke={2.4} /></span><span class="under l" aria-hidden="true">{t("Tomorrow")}</span>
-  <div class="slide" data-slide data-origin>
+  <div class="slide" data-slide data-origin use:actions={() => (leaving ? [] : taskDeeds(task, { rename: () => (naming = true), finish: tick }))}>
     <span class="bx" bind:this={box}><Check on={!!task.doneOn} size={22} label={task.title} onclick={tick} /></span>
-    <button class="main" onclick={() => overlays.open({ kind: "task", id: task.id })}>
-      <span class="title"><span class="ink" bind:this={title}>{task.title}</span></span>
-      <span class="meta">{#if showDate && task.date}<span>{task.date === store.today ? t("Today") : task.date === addDays(store.today, 1) ? t("Tomorrow") : date(task.date, store.s, task.date.slice(0, 4) !== store.today.slice(0, 4))}</span>{/if}{#if task.time}<span class="tn">{clock(task.time, store.s)}</span>{/if}{#if cat}<span>{t(cat.name)}</span>{/if}{#if task.minutes}<span class="tn">{duration(task.minutes)}</span>{/if}{#if task.subs.length}<span class="tn">{subs}/{task.subs.length}</span>{/if}{#if series}<span class="ic" title={ruleName(series.rule)}><Icon name="repeat" size={13} stroke={2} /></span>{/if}{#if task.deadline}<span class:late>{t("due {day}", { day: date(task.deadline, store.s) })}</span>{/if}</span>
-    </button>
+    {#snippet meta()}<span class="meta">{#if showDate && task.date}<span>{task.date === store.today ? t("Today") : task.date === addDays(store.today, 1) ? t("Tomorrow") : date(task.date, store.s, task.date.slice(0, 4) !== store.today.slice(0, 4))}</span>{/if}{#if task.time}<span class="tn">{clock(task.time, store.s)}</span>{/if}{#if cat}<span>{t(cat.name)}</span>{/if}{#if task.minutes}<span class="tn">{duration(task.minutes)}</span>{/if}{#if task.subs.length}<span class="tn">{subs}/{task.subs.length}</span>{/if}{#if series}<span class="ic" title={ruleName(series.rule)}><Icon name="repeat" size={13} stroke={2} /></span>{/if}{#if task.deadline}<span class:late>{t("due {day}", { day: date(task.deadline, store.s) })}</span>{/if}</span>{/snippet}
+    {#if naming}<div class="main"><span class="title"><Rename value={task.title} max={300} onsave={(title) => store.edit(task.id, { title })} onclose={() => (naming = false)} /></span>{@render meta()}</div>
+    {:else}<button class="main" onclick={(e) => tap.click(e, () => overlays.open({ kind: "task", id: task.id }))} ondblclick={(e) => tap.double(e, () => { if (!leaving) naming = true; })}><span class="title"><span class="ink" data-name bind:this={title}>{task.title}</span></span>{@render meta()}</button>{/if}
     {#if editing}<span class="ed" data-nodrag><button class="orb bare" aria-label={t("Move to tomorrow")} title={t("Move to tomorrow")} onclick={() => store.tomorrow([task.id])}><Icon name="right" size={18} /></button><button class="orb bare" aria-label={t("Move to Trash")} title={t("Move to Trash")} onclick={() => store.trash([task.id])}><Icon name="trash" size={17} /></button></span>
     {:else}<button class="flag press p{task.priority}" aria-label={task.priority ? t("Priority: {p}", { p: t(["None", "Low", "Medium", "High"][task.priority]!) }) : t("Mark as important")} aria-pressed={task.priority > 0} onclick={() => store.edit(task.id, { priority: task.priority ? 0 : 3 })}><Icon name="flag" size={18} stroke={1.8} fill={task.priority ? "currentColor" : "none"} /></button>{/if}
   </div>

@@ -5,6 +5,7 @@
   import { type Screen, store } from "./lib/store.svelte";
   import { t } from "./lib/i18n.svelte";
   import { overlays } from "./ui/overlay.svelte";
+  import { keyboard } from "./ui/keyboard";
   import { relight } from "./ui/lit";
   import { arrive, depart, phone, travel } from "./ui/motion";
   import { lantern } from "./ui/pointer";
@@ -24,10 +25,10 @@
 
   let narrow = $state(matchMedia("(max-width: 760px)").matches);
   $effect(() => { const m = matchMedia("(max-width: 760px)"), f = () => (narrow = m.matches); m.addEventListener("change", f); return () => m.removeEventListener("change", f); });
-  $effect(() => { const r = document.documentElement; r.classList.toggle("calm", store.calm); r.classList.toggle("still", store.level === "off"); r.dataset.field = store.s.field; r.style.setProperty("--depth", String(store.s.depth)); });
+  $effect(() => { const r = document.documentElement; r.classList.toggle("calm", store.calm); r.classList.toggle("still", store.level === "off"); r.dataset.field = store.s.field; r.style.setProperty("--dim", store.s.depth === 1 ? "none" : `brightness(${store.s.depth})`); });
   $effect(() => { void store.screen; relight(); document.title = store.mode && !cloud.step ? `${t({ vision: "Vision", today: "Today", habits: "Habits", todo: "To-Do", goals: "Goals", journal: "Journal" }[store.screen])} · Project You` : "Project You"; });
   $effect(() => { if (store.mode) return remind(); });
-  $effect(() => lantern());
+  $effect(() => lantern()); $effect(() => keyboard());
   /** A section is put together piece by piece once; after that it is there almost at once. */
   const seen = new Set<string>(), ORDER: Record<string, Screen[]> = { wide: ["vision", "today", "habits", "todo", "goals", "journal"], phone: ["today", "habits", "vision", "goals", "todo", "journal"] };
   let was: Screen | "" = "";

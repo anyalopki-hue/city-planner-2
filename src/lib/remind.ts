@@ -1,5 +1,5 @@
 import { addDays, minutesOf } from "./dates";
-import { doneOn, plannedOn } from "./habits";
+import { doneOn, plannedOn, habitsOf } from "./habits";
 import { clock, t } from "./i18n.svelte";
 import { store } from "./store.svelte";
 import { tasksOn } from "./tasks";
@@ -9,7 +9,7 @@ export interface Due { key: string; title: string; body: string }
 export function dueAt(day: string, now: string): Due[] {
   const out: Due[] = [], at = minutesOf(now), d = store.data;
   for (const [x, shift] of [[day, 0], [addDays(day, 1), 1440]] as const) for (const k of tasksOn(d, x, day)) if (k.time && k.remind !== null && !k.doneOn) { const when = minutesOf(k.time) + shift - k.remind; if (at >= when && at < when + 5) out.push({ key: `${k.id}|${k.date}|${k.time}`, title: k.title, body: k.remind ? t("Starts at {time}", { time: clock(k.time, d.settings) }) : t("Now") }); }
-  for (const h of d.habits) if (h.remind && h.time && plannedOn(h, day, d.offDays) && !doneOn(d.entries, h, day)) { const when = minutesOf(h.time); if (at >= when && at < when + 5) out.push({ key: `${h.id}|${day}`, title: h.name, body: t("Habit for today") }); }
+  for (const h of habitsOf(d)) if (h.remind && h.time && plannedOn(h, day, d.offDays) && !doneOn(d.entries, h, day)) { const when = minutesOf(h.time); if (at >= when && at < when + 5) out.push({ key: `${h.id}|${day}`, title: h.name, body: t("Habit for today") }); }
   if (d.settings.dayReview) { const when = minutesOf(d.settings.dayReview); if (at >= when && at < when + 5) out.push({ key: `review|${day}`, title: t("Look back at the day"), body: t("Your daily review is ready.") }); }
   return out;
 }

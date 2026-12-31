@@ -11,7 +11,7 @@
   const later = () => { cloud.later(); close(); };
   async function bring(e: Event) { e.preventDefault(); busy = true; error = await cloud.bring(keep, pass); busy = false; if (!error) done = true; }
 </script>
-<Sheet title={done ? t("Your planner is here") : t("Bring your planner along?")} center width={460} onclose={later}>
+<Sheet title={done ? t("Your planner is here") : t("Bring your planner along?")} center width={460} alone onclose={() => { if (!busy) (done ? close : later)(); }}>
   {#if done}<p class="tx">{keep ? t("Everything is in your account now. The copy on this device stays as it was.") : t("Everything is in your account now, and the copy without an account is removed from this device.")}</p>
   {:else}<form class="stack" id="tr" onsubmit={bring}>
     <p class="tx">{t("There is a planner on this device from before you signed in. Nothing is moved until you say so.")}</p>

@@ -4,12 +4,14 @@
   import { store } from "../lib/store.svelte";
   import type { Phrase } from "../lib/types";
   import Icon from "../ui/Icon.svelte";
+  import { guard } from "../ui/guard";
   import Sheet from "../ui/Sheet.svelte";
   import Switch from "../ui/Switch.svelte";
   import Words from "../ui/Words.svelte";
   let { close }: { o: unknown; close: () => void } = $props(); let text = $state(""), edit = $state("");
   const list = $derived(store.s.phrases), set = (v: Partial<typeof store.s>, say = "") => store.act((d) => ({ settings: { ...d.settings, ...v } }), say);
-  function add(e: Event) { e.preventDefault(); const x = text.trim(); if (!x) return; if (edit) set({ phrases: list.map((p) => (p.id === edit ? { ...p, text: x } : p)) }); else { const p: Phrase = { id: uid(), text: x }; set({ phrases: [...list, p], phraseId: p.id }); } text = edit = ""; }
+  guard(() => { const x = text.trim(); return edit && x === list.find((p) => p.id === edit)?.text ? "" : x; }, () => !!text.trim(), () => { add(); close(); });
+  function add(e?: Event) { e?.preventDefault(); const x = text.trim(); if (!x) return; if (edit) set({ phrases: list.map((p) => (p.id === edit ? { ...p, text: x } : p)) }); else { const p: Phrase = { id: uid(), text: x }; set({ phrases: [...list, p], phraseId: p.id }); } text = edit = ""; }
   const drop = (id: string) => { const phrases = list.filter((p) => p.id !== id); set({ phrases, phraseId: store.s.phraseId === id ? (phrases[0]?.id ?? "") : store.s.phraseId }, t("Phrase removed")); };
 </script>
 <Sheet title={t("Personal vision")} onclose={close}>

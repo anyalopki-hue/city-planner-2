@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { flip } from "svelte/animate";
   import { newEntry, newTask, uid } from "../lib/doc";
   import { t } from "../lib/i18n.svelte";
@@ -13,7 +14,8 @@
   let { close }: { o: unknown; close: () => void } = $props(); let text = $state("");
   const KIND: Record<NoteKind, [string, string]> = { thought: ["Thought", "message"], idea: ["Idea", "idea"], note: ["Note", "journal"], link: ["Link", "link"] }, url = (s: string) => /^https?:\/\/\S+$/i.test(s.trim()), list = $derived([...store.data.notes].reverse()), waiting = $derived(store.data.tasks.filter((x) => !x.trashedAt && !x.archived && !x.doneOn && !x.date && x.box === "inbox"));
   const without = (id: string) => (n: InboxNote[]) => n.filter((x) => x.id !== id);
-  function add(e: Event) { e.preventDefault(); const x = text.trim(); if (!x) return; store.act((d) => ({ notes: [...d.notes, { id: uid(), text: x, kind: url(x) ? "link" : "thought", createdAt: new Date().toISOString() }] })); text = ""; }
+  /* A thought that was typed but not sent is kept, not lost. */ onDestroy(() => { if (text.trim()) { add(); store.say(t("Kept in the inbox")); } });
+  function add(e?: Event) { e?.preventDefault(); const x = text.trim(); if (!x) return; store.act((d) => ({ notes: [...d.notes, { id: uid(), text: x, kind: url(x) ? "link" : "thought", createdAt: new Date().toISOString() }] })); text = ""; }
   const toTask = (n: InboxNote) => { const [first = "", ...rest] = n.text.split("\n"), k = newTask({ title: first, notes: rest.join("\n"), box: "inbox" }); store.act((d) => ({ notes: without(n.id)(d.notes), tasks: [...d.tasks, k] }), t("Now it is a task")); overlays.open({ kind: "task", id: k.id }); };
   const toGoal = (n: InboxNote) => overlays.open({ kind: "goal", id: "", draft: { title: n.text.split("\n")[0]!.slice(0, 200), notes: n.text } });
   const toJournal = (n: InboxNote) => { if (store.lock === "locked") return store.say(t("Open the journal with your passcode first.")); store.act((d) => { const p = `<p>${escape(n.text)}</p>`, was = d.journal.find((j) => j.date === store.today && !j.trashedAt); return { notes: without(n.id)(d.notes), journal: was ? d.journal.map((j) => (j === was ? { ...j, html: j.html + p, updatedAt: new Date().toISOString() } : j)) : [...d.journal, { ...newEntry(store.today), html: p }] }; }, t("Added to today's journal")); };

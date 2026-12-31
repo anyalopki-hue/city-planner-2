@@ -27,7 +27,7 @@ export type HabitType = (typeof HABIT_TYPES)[number];
 export interface HabitPlan { from: Day; every: "day" | "week" | "month"; /** Weekday bitmask for daily habits, Monday = 1, Sunday = 64. */ days: number; /** Times a week or a month. */ times: number; /** What makes one day done; 1 for a simple tick. */ target: number }
 export interface Habit {
   id: string; name: string; icon: string; categoryId: string; type: HabitType; unit: string; /** What one tap adds. */ step: number; plans: HabitPlan[]; time: string | null; remind: boolean;
-  start: Day; end: Day | null; goalId: string | null; notes: string; sort: number; archivedOn: Day | null; pauses: { from: Day; to: Day | null }[];
+  start: Day; end: Day | null; goalId: string | null; notes: string; sort: number; archivedOn: Day | null; pauses: { from: Day; to: Day | null }[]; trashedAt: string | null;
 }
 export const GOAL_TYPES = ["number", "money", "steps", "regular", "deadline", "manual"] as const;
 export type GoalType = (typeof GOAL_TYPES)[number];

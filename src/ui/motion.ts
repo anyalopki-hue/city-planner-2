@@ -41,9 +41,9 @@ export const flipMs = () => ({ duration: moves() ? TIME.flip : 1, easing: cubicO
 export const travel = { by: 1 };
 const shift = (k: number) => (phone() ? `translateX(${k * 18}px)` : `translateY(${k * 14}px)`);
 export const arrive = (_: Element): TransitionConfig => ({ duration: ms(TIME.view), easing: cubicOut, css: moves() ? (t) => `opacity:${Math.min(1, t * 1.5)};transform:${shift((1 - t) * travel.by)}` : (t) => `opacity:${t}` });
-let left = 0;
+let left = 0, top = 0; addEventListener("scroll", () => (top = scrollY), { passive: true });
 /** Someone leafing quickly does not wait for old sections: these go at once, only the last one fades. */
-export const depart = (_: Element): TransitionConfig => { const now = performance.now(), quick = now - left < 240; left = now; return { duration: quick || scrollY > 4 ? 1 : ms(150), delay: moves() && !quick ? 40 : 0, css: (t) => `opacity:${t}` }; };
+export const depart = (_: Element): TransitionConfig => { const now = performance.now(), quick = now - left < 240; left = now; return { duration: quick || top > 4 ? 1 : ms(150), delay: moves() && !quick ? 40 : 0, css: (t) => `opacity:${t}` }; };
 /** The details of a habit or a goal open at the height of the row they belong to. */
 export function unfold(n: HTMLElement): TransitionConfig {
   const s = source()?.box; if (!moves() || !s) return { duration: ms(200), css: (t) => `opacity:${t}` }; const r = n.getBoundingClientRect(), a = Math.max(0, Math.min(r.height - 40, s.top - r.top)), b = Math.max(0, r.height - a - s.height);

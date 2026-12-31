@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { habitsOf } from "../lib/habits";
   import { addDays, weekDays } from "../lib/dates";
   import { curve } from "../lib/curve";
   import { t, weekdayName } from "../lib/i18n.svelte";
@@ -9,7 +10,7 @@
   import WeekHead from "../ui/WeekHead.svelte";
   let offset = $state(0), off = $state<string[]>([]), w = $state(260), h = $state(116);
   const days = $derived(weekDays(addDays(store.today, offset * 7), store.s.weekStart)), all = $derived(habitLines(store.data, days, store.today)), lines = $derived(all.filter((l) => !off.includes(l.id)));
-  const top = $derived(Math.max(1, ...all.map((l) => store.data.habits.filter((x) => x.categoryId === l.id && !x.archivedOn).length)));
+  const top = $derived(Math.max(1, ...all.map((l) => habitsOf(store.data).filter((x) => x.categoryId === l.id && !x.archivedOn).length)));
   const X = (i: number) => 1 + (i / 6) * (w - 2), Y = (v: number) => 1.5 + (1 - v / top) * (h - 3), last = $derived(days.filter((d) => d <= store.today).length - 1);
   const drawn = $derived([...lines].sort((a, b) => b.points.reduce((x, y) => x + y, 0) - a.points.reduce((x, y) => x + y, 0)).map((l) => { const line = curve(l.points.map((v, i) => [X(i), Y(v)])); return { ...l, line, area: l.points.length > 1 ? `${line}L${X(l.points.length - 1).toFixed(1)} ${h - 1.5}L${X(0)} ${h - 1.5}Z` : "" }; }));
   const toggle = (id: string) => (off = off.includes(id) ? off.filter((x) => x !== id) : [...off, id]);

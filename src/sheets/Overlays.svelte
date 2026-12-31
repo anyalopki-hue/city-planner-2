@@ -1,6 +1,9 @@
 <script lang="ts">
   import { type Overlay, overlays } from "../ui/overlay.svelte";
   import type { Component } from "svelte";
+  import { context } from "../ui/context.svelte";
+  import Pop from "../ui/Pop.svelte";
+  import Ask from "./Ask.svelte";
   import Assistant from "./Assistant.svelte";
   import Command from "./Command.svelte";
   import DaySheet from "./DaySheet.svelte";
@@ -30,4 +33,6 @@
   const PARTS: Record<Overlay["kind"], Any> = { task: TaskSheet, habit: HabitSheet, goal: GoalSheet, goalValue: GoalValue, unfinished: Unfinished, done: DoneSheet, energy: EnergySheet, metric: MetricSheet, metrics: MetricsPick, phrases: Phrases, sphere: SphereSheet, day: DaySheet, wrapped: Wrapped, settings: Settings, assistant: Assistant, inbox: InboxSheet, focus: Focus, plan: WeekPlan, command: Command, more: MoreSheet, offday: OffDay, profile: ProfileSheet, transfer: TransferSheet };
 </script>
 {#each overlays.list as o (o.key)}<Layer {o} Part={PARTS[o.kind]} />{/each}
+{#if overlays.asking}<Ask />{/if}
+{#if context.now}{#key context.now.n}<Pop items={context.now.items} at={context.now.at} place={context.now.place} focus={context.now.focus} onclose={() => (context.now = null)} />{/key}{/if}
 <FocusPill />

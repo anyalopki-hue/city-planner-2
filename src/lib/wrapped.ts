@@ -1,6 +1,6 @@
 import { addDays, addMonths, monthEnd, range, type Span, spanOf, weekday, weeksOfYear, yearOf } from "./dates";
 import { balance, goalAlive, progressAt, spheres } from "./goals";
-import { active, plannedOn, rate, streaks, doneOn } from "./habits";
+import { active, plannedOn, rate, streaks, doneOn, habitsOf } from "./habits";
 import { count, date, duration, money, monthName, monthYear, num, t, weekdayName } from "./i18n.svelte";
 import { doneTasks, energyIn, energyMean, focusSum, habitDays, journalDays, mean, perfectDays, reached, saved } from "./metrics";
 import { tasksOn } from "./tasks";
@@ -26,12 +26,12 @@ const before = (now: number, was: number, unit: (n: number) => string) => (now =
 /** The story of a period. A part without data is left out instead of being filled with zeros. */
 export function story(d: Data, k: Kind, day: Day, today: Day): Slide[] {
   const s = d.settings, ws = s.weekStart, [a, z] = spanOf(k, day, ws), b = z < today ? z : today, [pa, pb] = spanOf(k, addDays(a, -1), ws), out: Slide[] = [], name = spanName(k, a, z, s), parts = cells(k, a, z), tasks = doneTasks(d, a, b), hadBefore = doneTasks(d, pa, pb).length > 0;
-  const energy = energyMean(d, a, b), kept = d.habits.reduce((n, h) => n + habitDays(d, h.id, a, b), 0), goals = reached(d, a, b), put = saved(d, a, b), focus = focusSum(d, a, b), days = journalDays(d, a, b);
+  const energy = energyMean(d, a, b), kept = habitsOf(d).reduce((n, h) => n + habitDays(d, h.id, a, b), 0), goals = reached(d, a, b), put = saved(d, a, b), focus = focusSum(d, a, b), days = journalDays(d, a, b);
   const facts = [tasks.length ? count(tasks.length, "task done") : "", kept ? count(kept, "habit kept") : "", goals.length ? count(goals.length, "goal reached") : "", put > 0 ? t("{n} saved", { n: money(Math.round(put), s.currency) }) : "", days ? count(days, "day of journaling") : ""].filter(Boolean);
   out.push({ id: "open", kicker: t({ day: "The day", week: "The week", month: "The month", year: "The year" }[k]), big: name, line: facts.length ? facts.join("\n") : t("Nothing was noted in this time.") }); if (!facts.length && energy === null) return out;
 
   if (k === "day") {
-    const all = tasksOn(d, a, today), done = all.filter((x) => x.doneOn), hs = d.habits.filter((h) => plannedOn(h, a, d.offDays) || doneOn(d.entries, h, a));
+    const all = tasksOn(d, a, today), done = all.filter((x) => x.doneOn), hs = habitsOf(d).filter((h) => plannedOn(h, a, d.offDays) || doneOn(d.entries, h, a));
     if (all.length) out.push({ id: "tasks", kicker: t("Tasks"), big: t("{a} of {b}", { a: done.length, b: all.length }), line: done.length === all.length ? t("Everything planned is done.") : t("{n} left open.", { n: count(all.length - done.length, "task") }), chart: { kind: "list", rows: all.slice(0, 8).map((x) => ({ name: x.title, note: x.doneOn ? "✓" : "", share: null })) } });
     if (hs.length) { const n = hs.filter((h) => doneOn(d.entries, h, a)); out.push({ id: "habits", kicker: t("Habits"), big: t("{a} of {b}", { a: n.length, b: hs.length }), line: n.length ? n.slice(0, 6).map((h) => h.name).join(", ") : t("None on this day."), chart: { kind: "ring", share: n.length / hs.length } }); }
     const e = d.energy[a]; if (e) { const week = range(addDays(a, -6), a); out.push({ id: "energy", kicker: t("Energy"), big: `${e.v}%`, line: t("The last seven days"), chart: { kind: "bars", labels: week.map((x) => weekdayName(x).slice(0, 2)), values: week.map((x) => d.energy[x]?.v ?? null), max: 100, unit: "%" } }); }
@@ -41,7 +41,7 @@ export function story(d: Data, k: Kind, day: Day, today: Day): Slide[] {
     const v = parts.map((p) => (p.a > today ? null : tasks.filter((x) => x.doneOn! >= p.a && x.doneOn! <= p.b).length)), full = perfectDays(d, a, b, today); out.push({ id: "tasks", kicker: t("Tasks"), big: num(tasks.length), line: [t("done"), hadBefore ? before(tasks.length, doneTasks(d, pa, pb).length, num) : ""].filter(Boolean).join(". ").replace(/\.\./g, "."), chart: { kind: "bars", labels: parts.map((p) => p.label), values: v, max: Math.max(1, ...v.map((x) => x ?? 0)), unit: "" }, ...(full ? { foot: t("{n} with everything done", { n: count(full, "day") }) } : {}) });
     const by = Array.from({ length: 7 }, () => 0); for (const x of tasks) by[weekday(x.doneOn!)]!++; const top = by.indexOf(Math.max(...by)); if (k !== "week") out.push({ id: "weekday", kicker: t("Your strongest day"), big: weekdayName(addDays("2026-01-05", top), "long"), line: t("{n} were finished on this weekday", { n: count(by[top]!, "task") }), chart: { kind: "bars", labels: by.map((_, i) => weekdayName(addDays("2026-01-05", i)).slice(0, 2)), values: by, max: Math.max(...by), unit: "" } });
   }
-  const best = active(d, b).concat(d.habits.filter((h) => h.archivedOn && h.archivedOn > a)).map((h) => ({ h, r: rate(d, h, a, b, today), n: habitDays(d, h.id, a, b) })).filter((x) => x.n > 0).map((x) => ({ ...x, p: x.r.percent === null ? null : x.r.percent / 100 })).sort((x, y) => (y.p ?? 0) - (x.p ?? 0) || y.n - x.n);
+  const best = active(d, b).concat(habitsOf(d).filter((h) => h.archivedOn && h.archivedOn > a)).map((h) => ({ h, r: rate(d, h, a, b, today), n: habitDays(d, h.id, a, b) })).filter((x) => x.n > 0).map((x) => ({ ...x, p: x.r.percent === null ? null : x.r.percent / 100 })).sort((x, y) => (y.p ?? 0) - (x.p ?? 0) || y.n - x.n);
   if (best.length) { const l = streaks(d, best[0]!.h, today, ws); out.push({ id: "habits", kicker: t("Habits"), big: best[0]!.h.name, line: t("was the steadiest, {n}", { n: count(best[0]!.n, "day") }), chart: { kind: "list", rows: best.slice(0, 7).map((x) => ({ name: x.h.name, note: x.p === null ? String(x.n) : `${Math.round(x.p * 100)}%`, share: x.p })) }, ...(l.best > 2 && k !== "week" ? { foot: t("Longest run: {n}", { n: count(l.best, l.unit) }) } : {}) }); }
   if (energy !== null) {
     const l = energyIn(d, a, b), top = l.reduce((x, y) => (y.v > x.v ? y : x)), was = energyMean(d, pa, pb), foot = t("Best day: {day}, {n}%", { day: `${weekdayName(top.day)}, ${date(top.day, s)}`, n: top.v }), line = was === null ? t("on average") : was === energy ? t("on average, as before") : t(energy > was ? "on average, {n} points higher than before" : "on average, {n} points lower than before", { n: Math.abs(energy - was) });

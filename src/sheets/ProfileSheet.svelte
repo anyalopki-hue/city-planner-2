@@ -10,7 +10,7 @@
   let { close }: { o: unknown; close: () => void } = $props(); let unsaved = $state(false), busy = $state(false);
   const name = $derived(store.demo ? t("Demo planner") : store.s.name || (store.cloud ? t("Your planner") : t("Planner on this device")));
   const line = $derived(store.demo ? t("A sample. Your own planner is kept apart from it.") : !store.cloud ? t("Kept in this browser only") : cloud.state === "saving" ? t("Saving…") : cloud.state === "offline" ? t("Offline. Changes will be saved later.") : cloud.state === "error" ? t("Not saved in the account yet. Trying again.") : cloud.savedAt ? t("Saved at {time}", { time: clock(clockIn(store.tz, new Date(cloud.savedAt)), store.s) }) : t("Saved"));
-  const tab = (x: string) => overlays.swap({ kind: "settings", tab: x }), enter = (s: "signup" | "signin") => { close(); store.leave(); cloud.go(s); };
+  const tab = (x: string) => overlays.swap({ kind: "settings", tab: x }, true), enter = (s: "signup" | "signin") => { close(); store.leave(); cloud.go(s); };
   async function out(force = false) { busy = true; const r = await cloud.signOut(force); busy = false; if (r === "unsaved") unsaved = true; else close(); }
   const LINKS = [["profile", "Personal", "user"], ["look", "Look and motion", "sun"], ["categories", "Categories", "tag"], ["reminders", "Notifications", "bell"], ["privacy", "Privacy", "lock"], ["data", "Data and copies", "download"]] as const;
 </script>

@@ -8,12 +8,14 @@
   import Menu from "../ui/Menu.svelte";
   import Month from "../ui/Month.svelte";
   import Mood from "../ui/Mood.svelte";
+  import { actions } from "../ui/context.svelte";
+  import { entryDeeds } from "../ui/deeds";
   import { overlays } from "../ui/overlay.svelte";
   import Panel from "../ui/Panel.svelte";
   import { exportJournal } from "../lib/journalfile";
   import Editor from "./Editor.svelte";
   import Unlock from "./Unlock.svelte";
-  const day = $derived<Day>(isDay(store.focusId) && store.focusId <= store.today ? store.focusId : store.today); let cursor = $state<Day>(isDay(store.focusId) ? store.focusId : store.today), find = $state(""), tag = $state(""), fav = $state(false), mood = $state<number | null>(null), filters = $state(false);
+  const day = $derived<Day>(isDay(store.focusId) && store.focusId <= store.today ? store.focusId : store.today); let cursor = $state<Day>(isDay(store.focusId) ? store.focusId : store.today), find = $state(""); const kept = store.view("journal", { tag: "", fav: false, mood: 0 }); let tag = $state(store.data.journal.some((x) => !x.trashedAt && x.tags.includes(kept.tag)) ? kept.tag : ""), fav = $state(kept.fav), mood = $state<number | null>(kept.mood || null), filters = $state(!!(kept.tag || kept.mood)); $effect(() => store.keepView("journal", { tag, fav, mood: mood ?? 0 }));
   const all = $derived(store.data.journal.filter((j) => !j.trashedAt).sort((a, b) => (a.date < b.date ? 1 : -1))), text = $derived(new Map(all.map((j) => [j.id, plain(j.html)]))), has = $derived(new Set(all.map((j) => j.date))), tags = $derived([...new Set(all.flatMap((j) => j.tags))].sort());
   const q = $derived(find.trim().toLowerCase()), list = $derived(all.filter((j) => (!q || `${j.title} ${text.get(j.id)} ${j.tags.join(" ")} ${Object.values(j.answers).join(" ")}`.toLowerCase().includes(q)) && (!tag || j.tags.includes(tag)) && (!fav || j.favorite) && (!mood || store.data.mood[j.date] === mood)));
   /** The same date a month, half a year and years ago. */
@@ -26,14 +28,14 @@
     {#if store.lock !== "locked"}<button class="orb go" class:lit={fav} aria-pressed={fav} aria-label={t("Favourites")} title={t("Favourites")} onclick={() => (fav = !fav)}><Icon name="star" size={17} fill={fav ? "currentColor" : "none"} /></button><Menu label={t("Journal actions")} class="orb go" items={[{ name: t("Save as a file to read"), icon: "download", run: () => exportJournal("html") }, { name: t("Save as plain text"), icon: "download", run: () => exportJournal("md") }, null, ...(store.lock ? [{ name: t("Lock now"), icon: "lock", run: () => void store.lockNow() }] : []), { name: store.lock ? t("Passcode") : t("Protect with a passcode"), icon: "lock", run: () => overlays.open({ kind: "settings", tab: "privacy" }) }]}><Icon name="more" size={19} /></Menu>{/if}</header>
   {#if store.lock === "locked"}<Unlock />{:else}
   <div class="body">
-    {#key day}<Editor {day} onmove={(n) => { const x = addDays(day, n); if (x <= store.today) open(x); }} />{/key}
+    {#key day}<Editor {day} onmove={(n) => { const x = addDays(day, n); if (x <= store.today) open(x); }} ontoday={() => open(store.today)} />{/key}
     <aside>
       <Panel class="jc"><Month bind:cursor limit={store.today}>{#snippet cell(x: Day, inside: boolean)}<button class="cday" class:out={!inside} class:has={has.has(x)} class:now={x === store.today} class:sel={x === day} disabled={x > store.today} aria-label={date(x, store.s)} onclick={() => open(x)}><span class="tn">{+x.slice(8)}</span></button>{/snippet}</Month></Panel>
       {#if memories.length && !q}<Panel class="jm"><h2 class="cap">{t("On this day")}</h2>{#each memories as m}<button class="en" onclick={() => open(m.j!.date)}><span class="small dim">{m.name}</span><span class="tx">{m.j!.title || text.get(m.j!.id)}</span></button>{/each}</Panel>{/if}
       <Panel class="jl"><div class="flex find"><Icon name="search" size={17} /><input type="search" placeholder={t("Search the journal")} aria-label={t("Search the journal")} bind:value={find} /><button class="orb bare" class:lit={filters} aria-expanded={filters} aria-label={t("Filters")} onclick={() => { filters = !filters; if (!filters) { tag = ""; mood = null; } }}><Icon name="sliders" size={17} /></button></div>
         {#if filters}<div class="fl"><Mood value={mood} onpick={(v) => (mood = v)} size={34} />{#if tags.length}<div class="flex wrap">{#each tags as x}<button class="tag" class:on={tag === x} onclick={() => (tag = tag === x ? "" : x)}>{x}</button>{/each}</div>{/if}</div>{/if}
         <p class="small dim n">{count(list.length, "entry")}</p>
-        <div class="list scroll">{#each list.slice(0, 80) as j (j.id)}<button class="en" class:on={j.date === day} onclick={() => open(j.date)}><span class="small dim flex">{weekdayName(j.date)}, {date(j.date, store.s, j.date.slice(0, 4) !== store.today.slice(0, 4))}{#if store.data.mood[j.date]}<Mood value={store.data.mood[j.date]!} size={16} />{/if}{#if j.favorite}<Icon name="star" size={13} fill="currentColor" />{/if}{#if j.files.length}<Icon name="image" size={13} />{/if}</span><span class="tx">{j.title || text.get(j.id) || t("Without words")}</span></button>{/each}
+        <div class="list scroll">{#each list.slice(0, 80) as j (j.id)}<button class="en" class:on={j.date === day} use:actions={() => entryDeeds(j)} onclick={() => open(j.date)}><span class="small dim flex">{weekdayName(j.date)}, {date(j.date, store.s, j.date.slice(0, 4) !== store.today.slice(0, 4))}{#if store.data.mood[j.date]}<Mood value={store.data.mood[j.date]!} size={16} />{/if}{#if j.favorite}<Icon name="star" size={13} fill="currentColor" />{/if}{#if j.files.length}<Icon name="image" size={13} />{/if}</span><span class="tx">{j.title || text.get(j.id) || t("Without words")}</span></button>{/each}
           {#if !list.length}<p class="empty">{all.length ? t("Nothing matches.") : t("Your days will gather here.")}</p>{/if}</div></Panel>
     </aside>
   </div>{/if}

@@ -1,5 +1,5 @@
 import { addDays, daysBetween, yearOf } from "./dates";
-import { amountOn, doneOn } from "./habits";
+import { amountOn, daysOf, doneOn, habitsOf } from "./habits";
 import type { Category, Data, Day, Goal } from "./types";
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
@@ -9,7 +9,7 @@ export const stagesOf = (d: Data, id: string) => d.goals.filter((g) => g.parentI
 /** The number a goal stood at on a date. Regular goals count the days of their linked habits. */
 export function valueAt(d: Data, g: Goal, day: Day): number {
   if (g.type === "steps") return milestonesOf(d, g.id).filter((m) => m.doneOn && m.doneOn <= day).length;
-  if (g.type === "regular") { const end = g.due && g.due < day ? g.due : day; let n = 0; for (const h of d.habits) if (h.goalId === g.id) for (const k in d.entries) { const i = k.lastIndexOf("|"), at = k.slice(i + 1); if (k.slice(0, i) === h.id && at >= g.from && at <= end && doneOn(d.entries, h, at)) n++; } return n; }
+  if (g.type === "regular") { const end = g.due && g.due < day ? g.due : day; let n = 0; for (const h of habitsOf(d)) if (h.goalId === g.id) for (const at of daysOf(d.entries, h.id)) if (at >= g.from && at <= end && doneOn(d.entries, h, at)) n++; return n; }
   let v = g.start, at = ""; for (const x of g.history) if (x.at <= day && x.at >= at) { v = x.value; at = x.at; } return at ? v : g.history.length ? g.start : g.current;
 }
 export const goalTotal = (d: Data, g: Goal) => (g.type === "steps" ? milestonesOf(d, g.id).length : g.target);
@@ -27,5 +27,5 @@ export function forecast(d: Data, g: Goal, today: Day): { date: Day; late: boole
   const p = progressAt(d, g, today), days = daysBetween(g.from, today); if (g.doneOn || p <= 0 || p >= 1 || days < 3) return null; const left = Math.ceil((days / p) * (1 - p)); if (left > 3650) return null; const date = addDays(today, left); return { date, late: !!g.due && date > g.due };
 }
 export const linkedTasks = (d: Data, id: string) => d.tasks.filter((t) => t.goalId === id && !t.trashedAt);
-export const linkedHabits = (d: Data, id: string) => d.habits.filter((h) => h.goalId === id);
+export const linkedHabits = (d: Data, id: string) => habitsOf(d).filter((h) => h.goalId === id);
 export const habitSum = (d: Data, id: string, day: Day) => linkedHabits(d, id).reduce((n, h) => n + amountOn(d.entries, h, day), 0);

@@ -52,5 +52,5 @@ export function together(account: Data, local: Data, empty: boolean): Data {
   const d = out as unknown as Data; return { ...d, journal: oneEntryADay(d.journal) };
 }
 export interface Counts { tasks: number; habits: number; goals: number; entries: number }
-export const counts = (d: Data): Counts => ({ tasks: d.tasks.filter((x) => !x.trashedAt).length, habits: d.habits.length, goals: d.goals.filter((x) => !x.trashedAt).length, entries: d.journal.filter((x) => !x.trashedAt).length });
+export const counts = (d: Data): Counts => ({ tasks: d.tasks.filter((x) => !x.trashedAt).length, habits: d.habits.filter((x) => !x.trashedAt).length, goals: d.goals.filter((x) => !x.trashedAt).length, entries: d.journal.filter((x) => !x.trashedAt).length });
 export const isNew = (d: Data) => !KEYS.some((k) => k !== "settings" && k !== "categories" && Object.keys(d[k]).length);

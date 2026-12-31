@@ -4,13 +4,13 @@
   import { clock, date, t, weekdayName } from "../lib/i18n.svelte";
   import { store } from "../lib/store.svelte";
   import { alive } from "../lib/tasks";
-  import { doneOn } from "../lib/habits";
+  import { doneOn, habitsOf } from "../lib/habits";
   import Check from "../ui/Check.svelte";
   import Icon from "../ui/Icon.svelte";
   import { folding } from "../ui/motion";
   import Sheet from "../ui/Sheet.svelte";
   let { close }: { o: unknown; close: () => void } = $props(); let day = $state(store.today);
-  const list = $derived(store.data.tasks.filter((x) => alive(x) && x.doneOn === day).sort((a, b) => ((a.doneAt ?? "") < (b.doneAt ?? "") ? 1 : -1))), habits = $derived(store.data.habits.filter((h) => doneOn(store.data.entries, h, day)));
+  const list = $derived(store.data.tasks.filter((x) => alive(x) && x.doneOn === day).sort((a, b) => ((a.doneAt ?? "") < (b.doneAt ?? "") ? 1 : -1))), habits = $derived(habitsOf(store.data).filter((h) => doneOn(store.data.entries, h, day)));
 </script>
 <Sheet title={day === store.today ? t("Done today") : t("Done")} onclose={close}>
   <div class="flex nav"><button class="orb bare" aria-label={t("Previous day")} onclick={() => (day = addDays(day, -1))}><Icon name="prev" size={17} stroke={2} /></button><span class="cap">{weekdayName(day, "long")}, {date(day, store.s)}</span><button class="orb bare" aria-label={t("Next day")} disabled={day >= store.today} onclick={() => (day = addDays(day, 1))}><Icon name="next" size={17} stroke={2} /></button></div>

@@ -7,6 +7,7 @@
   import { EVERY_DAY, type Habit, HABIT_TYPES, type HabitPlan, type HabitType } from "../lib/types";
   import Icon from "../ui/Icon.svelte";
   import { HABIT_ICONS } from "../ui/icons";
+  import { guard } from "../ui/guard";
   import Seg from "../ui/Seg.svelte";
   import Sheet from "../ui/Sheet.svelte";
   import Switch from "../ui/Switch.svelte";
@@ -20,8 +21,9 @@
   let v = $state<Habit>(structuredClone(was ?? newHabit({ start: store.today, categoryId: o.category ?? cats[0]?.id ?? "health" }))), plan = $state<HabitPlan>({ ...(was ? planOn(was, store.today) : newHabit({ start: store.today }).plans[0]!) }), icons = $state(false);
   const TYPES: Record<HabitType, [string, string]> = { check: ["Tick", "Done or not"], count: ["Count", "Glasses, pages, steps"], duration: ["Minutes", "Time spent"], number: ["Number", "Any measure"], money: ["Money", "An amount"], avoid: ["Stay away", "A day without it"], flex: ["Flexible", "Some days of the week"] }, amount = $derived(v.type === "count" || v.type === "duration" || v.type === "number" || v.type === "money");
   function type(x: HabitType) { v.type = x; if (x === "check" || x === "avoid" || x === "flex") { plan.target = 1; v.step = 1; v.unit = ""; } else { const base = { count: [8, 1, "glasses"], duration: [20, 5, "min"], number: [10, 1, ""], money: [10, 5, ""] }[x] as [number, number, string]; if (plan.target === 1) plan.target = base[0]; v.step = base[1]; v.unit = base[2]; } if (x === "flex" && plan.every === "day") { plan.every = "week"; plan.times = 3; } }
-  function save(e: Event) {
-    e.preventDefault(); const name = v.name.trim(); if (!name) return; const p: HabitPlan = { ...$state.snapshot(plan), from: was ? store.today : v.start, days: plan.days || EVERY_DAY, times: Math.max(1, Math.min(plan.every === "week" ? 7 : 31, plan.times)), target: amount ? Math.max(0.01, plan.target) : 1 }, base = { ...($state.snapshot(v) as Habit), name, remind: v.remind && !!v.time };
+  guard(() => [v, plan], () => !!v.name.trim() && !!v.start, () => save());
+  function save(e?: Event) {
+    e?.preventDefault(); const name = v.name.trim(); if (!name) return; const p: HabitPlan = { ...$state.snapshot(plan), from: was ? store.today : v.start, days: plan.days || EVERY_DAY, times: Math.max(1, Math.min(plan.every === "week" ? 7 : 31, plan.times)), target: amount ? Math.max(0.01, plan.target) : 1 }, base = { ...($state.snapshot(v) as Habit), name, remind: v.remind && !!v.time };
     const next = was ? withPlan(base, p) : { ...base, plans: [p] }; store.act((d) => ({ habits: was ? d.habits.map((h) => (h.id === was.id ? next : h)) : [...d.habits, { ...next, sort: Math.max(0, ...d.habits.map((h) => h.sort)) + 1 }] }), was ? t("Saved") : t("Habit added")); close();
   }
   async function remind(x: boolean) { v.remind = x; if (x) { v.time ??= "09:00"; if (!store.s.notify) { if (await askToNotify()) store.set({ notify: true }); else store.say(t("Notifications are not allowed in this browser")); } } }
@@ -29,7 +31,7 @@
 
 <Sheet title={was ? t("Habit") : t("New habit")} onclose={close}>
   <form class="stack" id="habit-form" onsubmit={save}>
-    <div class="top"><button type="button" class="ic press" aria-label={t("Choose an icon")} aria-expanded={icons} onclick={() => (icons = !icons)}><Icon name={v.icon} size={25} stroke={1.8} /></button><input class="serif nm" data-focus maxlength="80" placeholder={t("Name")} aria-label={t("Name")} bind:value={v.name} /></div>
+    <div class="top"><button type="button" class="ic press" aria-label={t("Choose an icon")} aria-expanded={icons} onclick={() => (icons = !icons)}><Icon name={v.icon} size={25} stroke={1.8} /></button><input class="serif nm" data-focus={was ? "" : "new"} maxlength="80" placeholder={t("Name")} aria-label={t("Name")} bind:value={v.name} /></div>
     {#if icons}<div class="icons">{#each HABIT_ICONS as x}<button type="button" class:on={v.icon === x} aria-label={x} aria-pressed={v.icon === x} onclick={() => { v.icon = x; icons = false; }}><Icon name={x} size={20} /></button>{/each}</div>{/if}
     <div><span class="lab">{t("What counts")}</span><div class="types">{#each HABIT_TYPES as x}<button type="button" class:on={v.type === x} aria-pressed={v.type === x} onclick={() => type(x)}><b>{t(TYPES[x][0])}</b><span>{t(TYPES[x][1])}</span></button>{/each}</div></div>
     {#if amount}<div class="three"><label class="field"><span class="lab">{t("Goal")}</span><input class="inp" type="number" min="0.01" step="any" inputmode="decimal" bind:value={plan.target} /></label>{#if v.type === "count" || v.type === "number"}<label class="field"><span class="lab">{t("Unit")}</span><input class="inp" maxlength="20" value={t(v.unit)} onchange={(e) => (v.unit = e.currentTarget.value.trim())} /></label>{/if}<label class="field"><span class="lab">{t("One tap adds")}</span><input class="inp" type="number" min="0.01" step="any" inputmode="decimal" bind:value={v.step} /></label></div>{/if}

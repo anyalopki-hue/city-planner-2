@@ -2,12 +2,20 @@ import { addDays, daysInMonth, monthEnd, monthOf, monthStart, range, weekday, we
 import { type Data, type Day, EVERY_DAY, type Habit, type HabitPlan } from "./types";
 
 export const entryKey = (id: string, d: Day) => `${id}|${d}`;
-export const planOn = (h: Habit, d: Day): HabitPlan => { let p = h.plans[0]!; for (const x of h.plans) if (x.from <= d && x.from >= p.from) p = x; return p; };
+/** The dates that have an entry, by habit. The entries are replaced as a whole on every change, so the list is made once for each state. */
+const kept = new WeakMap<Data["entries"], Map<string, Day[]>>();
+export function daysOf(e: Data["entries"], id: string): Day[] {
+  let m = kept.get(e); if (!m) { m = new Map(); for (const k in e) { const i = k.lastIndexOf("|"), h = k.slice(0, i), l = m.get(h); if (l) l.push(k.slice(i + 1)); else m.set(h, [k.slice(i + 1)]); } kept.set(e, m); } return m.get(id) ?? [];
+}
+const there = new WeakMap<Habit[], Habit[]>();
+/** Every habit that is not in the Trash. */
+export const habitsOf = (d: Pick<Data, "habits">): Habit[] => { let l = there.get(d.habits); if (!l) there.set(d.habits, (l = d.habits.some((h) => h.trashedAt) ? d.habits.filter((h) => !h.trashedAt) : d.habits)); return l; };
+export const planOn = (h: Habit, d: Day): HabitPlan => { if (h.plans.length === 1) return h.plans[0]!; let p = h.plans[0]!; for (const x of h.plans) if (x.from <= d && x.from >= p.from) p = x; return p; };
 export const amountOn = (e: Data["entries"], h: Habit, d: Day) => e[entryKey(h.id, d)] ?? 0;
 export const doneOn = (e: Data["entries"], h: Habit, d: Day) => amountOn(e, h, d) >= planOn(h, d).target;
 export const pausedOn = (h: Habit, d: Day) => h.pauses.some((p) => p.from <= d && (!p.to || d <= p.to));
 /** The habit exists on this date: started, not ended, not archived, not paused. */
-export const livesOn = (h: Habit, d: Day) => d >= h.start && (!h.end || d <= h.end) && (!h.archivedOn || d < h.archivedOn) && !pausedOn(h, d);
+export const livesOn = (h: Habit, d: Day) => !h.trashedAt && d >= h.start && (!h.end || d <= h.end) && (!h.archivedOn || d < h.archivedOn) && !pausedOn(h, d);
 /** Planned for this very day. Days off count only when the habit was done anyway. */
 export const plannedOn = (h: Habit, d: Day, off: Data["offDays"] = {}) => livesOn(h, d) && !off[d] && (planOn(h, d).every !== "day" || !!(planOn(h, d).days & (1 << weekday(d))));
 export const bits = (n: number) => { let c = 0; for (; n; n &= n - 1) c++; return c; };
@@ -43,8 +51,8 @@ export function streaks(data: Pick<Data, "entries" | "offDays">, h: Habit, today
   return { current: run, best, unit: every };
 }
 /** Habits to show on a date: planned ones, flexible ones, and anything already done. */
-export const habitsOn = (d: Data, day: Day) => d.habits.filter((h) => plannedOn(h, day) || (day >= h.start && amountOn(d.entries, h, day) > 0)).sort((a, b) => a.sort - b.sort);
-export const active = (d: Data, day: Day) => d.habits.filter((h) => !h.archivedOn && (!h.end || h.end >= day)).sort((a, b) => a.sort - b.sort);
+export const habitsOn = (d: Data, day: Day) => habitsOf(d).filter((h) => plannedOn(h, day) || (day >= h.start && amountOn(d.entries, h, day) > 0)).sort((a, b) => a.sort - b.sort);
+export const active = (d: Data, day: Day) => habitsOf(d).filter((h) => !h.archivedOn && (!h.end || h.end >= day)).sort((a, b) => a.sort - b.sort);
 /** Changes how often or how much from a date on; earlier days keep what they had. */
 export const withPlan = (h: Habit, p: HabitPlan): Habit => { const same = (a: HabitPlan) => a.every === p.every && a.days === p.days && a.times === p.times && a.target === p.target; if (same(planOn(h, p.from))) return h; const plans = [...h.plans.filter((x) => x.from < p.from), p]; return { ...h, plans: h.plans.some((x) => x.from < p.from) ? plans : [{ ...p, from: h.start < p.from ? h.start : p.from }] }; };
 export const everyday = (p: HabitPlan) => p.every === "day" && p.days === EVERY_DAY;
