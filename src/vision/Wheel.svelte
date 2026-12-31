@@ -6,6 +6,7 @@
   import Num from "../ui/Num.svelte";
   import { overlays } from "../ui/overlay.svelte";
   let { onpick = (id: string) => overlays.open({ kind: "sphere", id }) }: { onpick?: (id: string) => void } = $props();
+  const EDGE = 1.05, SHADES = [[0, 90, 1], [0.2, 70, 1], [0.45, 45, 1], [0.7, 24, 1], [0.86, 12, 0.98], [0.93, 8, 0.7], [0.97, 6, 0.28], [1, 6, 0]] as const;
   const R = 140; let hot = $state(""), id = $props.id();
   const parts = $derived.by(() => { const l = balance(store.data, store.today), n = l.length || 1, step = 360 / n; return l.map((s, i) => { const v = store.s.wheel === "progress" ? s.value : (satisfactionAt(store.data, s.cat.id, store.today) ?? 0) / 100, mid = (i + 0.5) * step, a = (mid * Math.PI) / 180, k = n > 6 ? 0.76 : 0.7;
     // The area of a sector, not its radius, stands for the share, as in the video.
@@ -17,14 +18,13 @@
 <div class="wheel" class:hot={!!hot}>
   <svg viewBox="-158 -158 316 316" role="group" aria-label={t("Life Balance")}>
     <defs>
-      <filter id="{id}s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4.6" /></filter><filter id="{id}g" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="15" /></filter>
-      <radialGradient id="{id}c" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="122"><stop offset="0" stop-color="#ffecdc" stop-opacity=".96" /><stop offset=".22" stop-color="#ffe9d8" stop-opacity=".74" /><stop offset=".5" stop-color="#ffe6d6" stop-opacity=".42" /><stop offset=".78" stop-color="#ffe4d6" stop-opacity=".16" /><stop offset="1" stop-color="#ffe4d6" stop-opacity="0" /></radialGradient>
-      <clipPath id="{id}k"><path d={parts.filter((p) => p.r).map((p) => slice(p.r + 3, p.a, p.b)).join("") || "M0 0"} /></clipPath>
+      <filter id="{id}s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" /></filter><filter id="{id}g" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="13" /></filter>
+      <!-- Each sector is pale where all of them meet and gathers its own colour outwards; its edge fades across the true radius. -->
+      {#each parts as p, i (p.cat.id)}<radialGradient id="{id}{i}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r={p.r * EDGE + 0.01}>{#each SHADES as [at, pale, a]}<stop offset={at} stop-color="color-mix(in oklab, {p.cat.color}, #fbeede {pale}%)" stop-opacity={a} />{/each}</radialGradient>{/each}
     </defs>
     <g class="draw">
-      <g filter="url(#{id}g)" opacity=".62">{#each parts as p (p.cat.id)}<path d={slice(p.r * 1.02 + 0.01, p.a, p.b)} fill={p.cat.color} />{/each}<circle r="26" fill="#ffeed8" /></g>
-      <g filter="url(#{id}s)">{#each parts as p (p.cat.id)}<path class="sec" class:on={hot === p.cat.id} d={slice(p.r + 0.01, p.a, p.b)} fill={p.cat.color} />{/each}</g>
-      <g clip-path="url(#{id}k)"><circle r="122" fill="url(#{id}c)" /></g><circle r="20" fill="#fff2dd" opacity=".5" filter="url(#{id}s)" />
+      <g filter="url(#{id}g)" opacity=".26">{#each parts as p (p.cat.id)}<path d={slice(p.r * 1.02 + 0.01, p.a, p.b)} fill={p.cat.color} />{/each}</g>
+      <g filter="url(#{id}s)">{#each parts as p, i (p.cat.id)}<path class="sec" class:on={hot === p.cat.id} d={slice(p.r * EDGE + 0.01, p.a, p.b)} fill="url(#{id}{i})" />{/each}</g>
     </g>
     <g class="frame"><circle r={R} />{#each parts as p, i (p.cat.id)}<path d={spoke(i)} />{/each}</g>
     {#each parts as p (p.cat.id)}
@@ -35,9 +35,9 @@
 </div>
 
 <style>
-  .wheel { flex: 1; min-height: 0; display: grid; place-items: center; margin: 2px -14px -8px; } svg { width: 100%; height: 100%; max-height: 420px; overflow: visible; } .draw { transform-origin: 0 0; animation: bloom 1s var(--ease) backwards; } @keyframes bloom { from { opacity: 0; transform: scale(.35) rotate(-14deg); } 40% { opacity: 1; } }
-  .frame { fill: none; stroke: rgb(255 255 255 / .62); stroke-width: 1; pointer-events: none; } .frame path { stroke: rgb(255 255 255 / .4); } .sec { transition: opacity .25s; } .hot .sec:not(.on) { opacity: .55; } .lab { pointer-events: none; transition: opacity .25s; } .hot .lab:not(.on) { opacity: .6; }
-  .txt { text-align: center; line-height: 1; color: #fbf3e6; text-shadow: 0 0 9px rgb(40 50 60 / .3); } .txt b { display: block; font-size: 20.5px; font-weight: 650; } .txt span { display: block; font-size: 11.4px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin-top: 3px; } .dark .txt { color: #2a2415; text-shadow: none; }
+  .wheel { flex: 1; min-height: 0; display: grid; place-items: center; margin: 2px -14px -8px; } svg { width: 100%; height: 100%; max-height: 420px; overflow: visible; } .draw { transform-origin: 0 0; animation: bloom .9s var(--ease) backwards; } @keyframes bloom { from { opacity: 0; transform: scale(.82); } }
+  .frame { fill: none; stroke: rgb(255 255 255 / .42); stroke-width: 1; pointer-events: none; } .frame path { stroke: rgb(255 255 255 / .22); } .sec { transition: opacity .25s; } .hot .sec:not(.on) { opacity: .55; } .lab { pointer-events: none; transition: opacity .25s; } .hot .lab:not(.on) { opacity: .6; }
+  .txt { text-align: center; line-height: 1; color: #fbf3e6; text-shadow: 0 0 1px rgb(34 42 50 / .3), 0 0 8px rgb(34 42 50 / .42); } .txt b { display: block; font-size: 20.5px; font-weight: 600; letter-spacing: -.015em; } .txt span { display: block; font-size: 11.4px; font-weight: 550; letter-spacing: .04em; text-transform: uppercase; margin-top: 3px; } .dark .txt { color: #2a2415; text-shadow: none; }
   .hit { fill: transparent; cursor: pointer; outline: none; } .hit:focus-visible { stroke: #fff; stroke-width: 2; }
   @media (max-width: 760px) { .wheel { flex: none; height: min(88vw, 380px); margin: 10px -8px -6px; } }
 </style>

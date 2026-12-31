@@ -2,7 +2,7 @@
 const seen = new Set<HTMLElement>(); let queued = 0;
 function measure() {
   queued = 0; const top = scrollY, places = [...seen].map((n) => { let x = 0, y = 0, e: HTMLElement | null = n; const fixed = n.dataset.fixed !== undefined; if (fixed) { const r = n.getBoundingClientRect(); return [n, r.left, r.top] as const; } while (e) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent as HTMLElement | null; } return [n, x, y] as const; });
-  const h = Math.max(innerHeight, Math.min(document.documentElement.scrollHeight, 2600)); document.documentElement.style.setProperty("--field-h", `${h}px`); void top;
+  const h = Math.max(innerHeight, document.documentElement.scrollHeight); document.documentElement.style.setProperty("--field-h", `${h}px`); void top;
   for (const [n, x, y] of places) { n.style.setProperty("--x", String(x)); n.style.setProperty("--y", String(y)); }
 }
 export const relight = () => { queued ||= requestAnimationFrame(measure); };

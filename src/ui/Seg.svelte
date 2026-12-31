@@ -9,8 +9,8 @@
 </div>
 
 <style>
-  .seg { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 3px; border-radius: 20px; background: rgb(12 12 22 / .22); box-shadow: inset 0 0 0 1px var(--line-soft); }
-  .thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); border-radius: 17px; background: var(--fill-3); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22); transform: translateX(calc(100% * var(--k))); transition: transform .3s var(--ease); }
-  button { position: relative; min-height: 34px; padding: 0 6px; font-weight: 600; font-size: 13.5px; text-align: center; color: var(--t2); border-radius: 17px; transition: color .2s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .on { color: var(--t1); }
+  .seg { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 3px; border-radius: 20px; background: rgb(255 255 255 / .075); }
+  .thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); border-radius: 17px; background: rgb(255 255 255 / .2); box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 1px 3px rgb(5 5 12 / .16); transform: translateX(calc(100% * var(--k))); transition: transform .3s var(--ease); }
+  button { position: relative; min-height: 34px; padding: 0 6px; font-weight: 550; font-size: 13.5px; text-align: center; color: var(--t2); border-radius: 17px; transition: color .2s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .on { color: var(--t1); }
   .small button { min-height: 27px; font-size: 12.5px; padding: 0 5px; } @media (max-width: 760px) { button { min-height: 40px; } .small button { min-height: 34px; } }
 </style>

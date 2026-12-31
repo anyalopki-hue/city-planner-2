@@ -28,10 +28,10 @@
 </Panel>
 
 <style>
-  :global(.tw) { display: flex; flex-direction: column; } header { display: flex; align-items: flex-start; gap: 10px; margin: 8px 0 0; } header :global(.ring) { margin: -10px 0 0; } .sum { font-weight: 600; font-size: 13px; margin-top: 7px; } .sum b { font-size: 20px; line-height: 1; margin-right: 1px; }
-  ol { display: flex; gap: 7px; flex: 1; min-height: 0; max-height: 138px; margin-top: 10px; } li { flex: 1; min-width: 0; } button { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; border-radius: 6px; }
-  .pct { font-size: 14px; letter-spacing: -.02em; height: 19px; } .bar { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: space-between; margin: 5px 0 9px; } .bar i { display: block; height: 5.6px; border-radius: 3px; background: rgb(255 255 255 / .17); }
-  .bar .on { background: color-mix(in srgb, #f8f4e6 calc(var(--k) * 9%), #d9e6d9); animation: seg .28s var(--ease) backwards; animation-delay: calc(var(--d) * 70ms + var(--k) * 26ms); } @keyframes seg { from { background: rgb(255 255 255 / .17); transform: scaleX(.7); } }
-  .lab { margin: 0; font-size: 11.5px; font-weight: 600; letter-spacing: .07em; color: rgb(247 243 236 / .82); text-transform: uppercase; } .now .lab { color: #fff; font-weight: 750; } .ahead .lab, .ahead .pct { color: var(--t3); } @media (hover: hover) { button:hover .bar i:not(.on) { background: rgb(255 255 255 / .28); } }
+  :global(.tw) { display: flex; flex-direction: column; } header { display: flex; align-items: flex-start; gap: 10px; margin: 0; } header :global(.ring) { margin: -3px 0 0; } .sum { font-weight: 550; font-size: 13px; margin-top: 6px; } .sum b { font-size: 20px; line-height: 1; margin-right: 1px; }
+  ol { display: flex; gap: 7px; flex: 1; min-height: 0; max-height: 138px; margin-top: 14px; } li { flex: 1; min-width: 0; } button { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; border-radius: 6px; }
+  .pct { font-size: 14px; letter-spacing: -.02em; height: 19px; } .bar { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: space-between; margin: 5px 0 9px; } .bar i { display: block; height: 4.6px; border-radius: 2.3px; background: rgb(255 255 255 / .13); }
+  .bar .on { background: color-mix(in srgb, #f8f4e6 calc(var(--k) * 9%), #d9e6d9); animation: seg .36s var(--ease) backwards; animation-delay: calc(var(--d) * 40ms + var(--k) * 24ms); } @keyframes seg { from { background: rgb(255 255 255 / .13); } }
+  .lab { margin: 0; font-size: 11.5px; font-weight: 550; letter-spacing: .045em; color: rgb(247 243 236 / .82); text-transform: uppercase; } .now .lab { color: #fff; font-weight: 650; } .ahead .lab, .ahead .pct { color: var(--t3); } @media (hover: hover) { button:hover .bar i:not(.on) { background: rgb(255 255 255 / .28); } }
   @media (max-width: 760px) { ol { max-height: none; height: 190px; flex: none; } }
 </style>

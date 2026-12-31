@@ -40,13 +40,13 @@
 <style>
   .wrap { position: fixed; inset: 0; z-index: 40; display: flex; justify-content: flex-end; padding: 14px; } .wrap.center { justify-content: center; align-items: center; }
   .veil { position: absolute; inset: 0; background: rgb(10 9 18 / .42); cursor: default; }
-  .sheet { position: relative; display: flex; flex-direction: column; width: min(var(--w), 100%); max-height: 100%; border-radius: 28px; outline: 0; background: linear-gradient(165deg, rgb(98 100 122 / .74), rgb(52 60 72 / .8) 60%, rgb(44 46 58 / .82)); }
+  .sheet { position: relative; display: flex; flex-direction: column; width: min(var(--w), 100%); max-height: 100%; border-radius: 26px; outline: 0; background: linear-gradient(165deg, rgb(92 96 113 / .74), rgb(52 60 70 / .8) 60%, rgb(43 47 56 / .82)); }
   .wrap:not(.center) .sheet { height: 100%; } .wrap.center .sheet { max-height: min(860px, 100%); }
   header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 18px 12px 24px; } h2 { font-size: 24px; }
   .body { flex: 1; min-height: 0; padding: 4px 24px 24px; } .bare .body { padding: 0; display: flex; flex-direction: column; } footer { display: flex; align-items: center; gap: 10px; padding: 14px 24px 18px; border-top: 1px solid var(--line-soft); }
   .grab { display: none; }
   @media (max-width: 760px) {
-    .wrap, .wrap.center { padding: 0; align-items: flex-end; } .wrap .sheet, .wrap:not(.center) .sheet, .wrap.center .sheet { width: 100%; height: auto; max-height: calc(100dvh - 34px - env(safe-area-inset-top)); border-radius: 28px 28px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: translate .3s var(--ease); } .sheet.held { transition: none; }
-    .grab { display: block; position: absolute; top: 7px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: rgb(255 255 255 / .36); } header { padding: 22px 16px 10px 20px; } .body { padding: 4px 20px 22px; } footer { padding: 12px 20px; }
+    .wrap, .wrap.center { padding: 0; align-items: flex-end; } .wrap .sheet, .wrap:not(.center) .sheet, .wrap.center .sheet { width: 100%; height: auto; max-height: calc(100dvh - 34px - env(safe-area-inset-top)); border-radius: 26px 26px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: translate .3s var(--ease); } .sheet.held { transition: none; }
+    .grab { display: block; position: absolute; top: 7px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: rgb(255 255 255 / .28); } header { padding: 22px 16px 10px 20px; } .body { padding: 4px 20px 22px; } footer { padding: 12px 20px; }
   }
 </style>

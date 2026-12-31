@@ -29,10 +29,10 @@
 
 <style>
   .top { display: flex; margin: -5px 0 5px; min-height: 26px; } .top :global(.ttl) { display: flex; align-items: center; gap: 6px; } .car { opacity: 0; transition: opacity .2s; } :global(.panel:hover) .car, :global(.panel:focus-within) .car { opacity: .8; } @media (hover: none) { .car { opacity: .7; } }
-  ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 7px; height: calc(100% - 22px); perspective: 700px; } ul.wide { grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 80px; height: auto; } .empty { grid-column: 1 / -1; }
-  li { min-width: 0; animation: flip .46s var(--ease) backwards; animation-delay: calc(80ms + var(--i) * 95ms); } @keyframes flip { from { opacity: 0; transform: rotateX(-88deg) skewX(-5deg); } 25% { opacity: 1; } }
-  .tile { display: flex; flex-direction: column; justify-content: flex-start; width: 100%; height: 100%; min-height: 64px; padding: 9px 12px; border-radius: var(--r-s); color: var(--ink); background: linear-gradient(165deg, #dde8d8, #ccdbca); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .34), 0 6px 14px -10px rgb(0 0 0 / .5); transition: transform .13s var(--ease), filter .2s; } .tile:active { transform: scale(.97); }
-  .tile b { font-size: 26px; line-height: 1.1; } .tile .clip { color: #4b574f; font-size: 12.6px; font-weight: 500; letter-spacing: .012em; margin-top: 1px; } @media (hover: hover) { .tile:hover { filter: brightness(1.05); } }
+  ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 7px; height: calc(100% - 22px); } ul.wide { grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 80px; height: auto; } .empty { grid-column: 1 / -1; }
+  li { min-width: 0; animation: rise .45s var(--ease) backwards; animation-delay: calc(30ms + var(--i) * 28ms); }
+  .tile { display: flex; flex-direction: column; justify-content: flex-start; width: 100%; height: 100%; min-height: 64px; padding: 9px 12px; border-radius: var(--r-s); color: var(--ink); background: linear-gradient(172deg, #dde7d8, #cfdccd); box-shadow: inset 0 1px 0 rgb(255 255 255 / .3); transition: transform .18s var(--ease), filter .2s; } .tile:active { transform: scale(.985); }
+  .tile b { font-size: 26px; line-height: 1.1; letter-spacing: -.015em; } .tile .clip { color: #4b574f; font-size: 12.6px; font-weight: 500; letter-spacing: 0; margin-top: 2px; } @media (hover: hover) { .tile:hover { filter: brightness(1.05); } }
   @media (max-width: 1360px) and (min-width: 761px) { .tile { padding: 9px 8px; } .tile .clip { font-size: 12px; letter-spacing: 0; } }
   @media (max-width: 760px) { ul, ul.wide { grid-template-columns: 1fr 1fr; grid-auto-rows: 74px; height: auto; } }
 </style>

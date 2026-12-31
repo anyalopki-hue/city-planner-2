@@ -24,9 +24,9 @@
 </Panel>
 
 <style>
-  :global(.panel.energy) { padding: 20px 22px 20px; } .top { display: flex; justify-content: space-between; align-items: flex-start; } h2 { font-size: 24px; } .pct { font-size: 38px; line-height: 1; } .ask { font-size: 18px; margin-top: 1px; }
+  :global(.panel.energy) { padding: 20px 22px 20px; } .top { display: flex; justify-content: space-between; align-items: flex-start; } h2 { font-size: 24px; } .pct { font-size: 38px; line-height: 1; letter-spacing: -.02em; } .ask { font-size: 18px; margin-top: 1px; }
   .slide { margin: 13px 0 10px; padding: 0 14px; height: 46px; cursor: pointer; touch-action: pan-y; border-radius: 14px; outline-offset: 2px; } .track { position: relative; height: 100%; }
-  .track i { position: absolute; top: 50%; width: 2.6px; height: 12px; margin: -6px 0 0 -1.3px; border-radius: 1.3px; background: rgb(255 255 255 / .4); transition: background-color .2s; } .track .big { height: 24px; margin-top: -12px; } .track .on { background: #fbf8ee; }
-  .knob { position: absolute; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #eef2e4; box-shadow: 0 0 0 5px rgb(238 242 228 / .24), 0 4px 10px rgb(0 0 0 / .3); transition: left .22s var(--ease), box-shadow .2s, transform .15s var(--ease); } .held .knob { transition: left .06s linear, box-shadow .2s; box-shadow: 0 0 0 8px rgb(238 242 228 / .26), 0 4px 10px rgb(0 0 0 / .3); } .unset .knob { opacity: .55; }
-  .say { font-size: 13px; font-weight: 600; min-height: 18px; } @media (max-width: 760px) { .slide { height: 50px; } }
+  .track i { position: absolute; top: 50%; width: 2px; height: 12px; margin: -6px 0 0 -1px; border-radius: 1px; background: rgb(255 255 255 / .34); transition: background-color .2s; } .track .big { height: 24px; margin-top: -12px; } .track .on { background: #fbf8ee; }
+  .knob { position: absolute; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #eef2e4; box-shadow: 0 0 0 4px rgb(238 242 228 / .18), 0 2px 6px rgb(0 0 0 / .24); transition: left .22s var(--ease), box-shadow .2s, transform .15s var(--ease); } .held .knob { transition: left .06s linear, box-shadow .2s; box-shadow: 0 0 0 7px rgb(238 242 228 / .2), 0 2px 6px rgb(0 0 0 / .24); } .unset .knob { opacity: .55; }
+  .say { font-size: 13px; font-weight: 550; min-height: 18px; } @media (max-width: 760px) { .slide { height: 50px; } }
 </style>

@@ -23,5 +23,5 @@
 
 <style>
   .qa { display: flex; align-items: center; gap: 13px; min-height: 52px; } .plus { width: 22px; display: grid; place-items: center; color: var(--t2); } input { flex: 1; font-size: 16px; font-weight: 550; height: 46px; } input::placeholder { color: var(--t2); } .go { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--ink); position: relative; } .go::after { content: ""; position: absolute; inset: -6px; }
-  .bits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 0 10px 35px; } .bit { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; background: rgb(228 234 217 / .22); font-size: 13px; font-weight: 600; } .bits button { padding: 6px 8px; } @media (hover: hover) { .bits button:hover { color: #fff; } }
+  .bits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 0 10px 35px; } .bit { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 12px; background: rgb(228 234 217 / .22); font-size: 13px; font-weight: 550; } .bits button { padding: 6px 8px; } @media (hover: hover) { .bits button:hover { color: #fff; } }
 </style>

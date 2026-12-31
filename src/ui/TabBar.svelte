@@ -14,8 +14,8 @@
 </nav>
 
 <style>
-  .bar { position: fixed; z-index: 20; left: 14px; right: 14px; bottom: max(12px, env(safe-area-inset-bottom)); max-width: 460px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px; border-radius: 33px; } .bar.glass { background: linear-gradient(160deg, rgb(98 100 122 / .9), rgb(56 63 77 / .92)); }
+  .bar { position: fixed; z-index: 20; left: 14px; right: 14px; bottom: max(12px, env(safe-area-inset-bottom)); max-width: 460px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px; border-radius: 33px; } .bar.glass { background: linear-gradient(170deg, rgb(94 98 116 / .84), rgb(57 64 76 / .88)); }
   @media (prefers-contrast: more) { .bar.glass { background: #2c303c; } }
-  a, button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 54px; border-radius: 27px; color: rgb(247 243 236 / .84); text-decoration: none; transition: transform .13s var(--ease); min-width: 0; } a:active, button:active { transform: scale(.94); } span { font-size: 10.5px; font-weight: 650; letter-spacing: .03em; line-height: 1; white-space: nowrap; } .on { color: #fff; }
-  .here { position: absolute; top: 6px; left: 6px; width: calc((100% - 12px) / 5); height: 54px; border-radius: 27px; background: rgb(255 255 255 / .18); transform: translateX(calc(100% * var(--at))); transition: transform .34s var(--ease); }
+  a, button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 54px; border-radius: 27px; color: rgb(247 243 236 / .84); text-decoration: none; transition: transform .18s var(--ease); min-width: 0; } a:active, button:active { transform: scale(.97); } span { font-size: 10.5px; font-weight: 600; letter-spacing: .01em; line-height: 1; white-space: nowrap; } .on { color: #fff; }
+  .here { position: absolute; top: 6px; left: 6px; width: calc((100% - 12px) / 5); height: 54px; border-radius: 27px; background: rgb(255 255 255 / .15); transform: translateX(calc(100% * var(--at))); transition: transform .34s var(--ease); }
 </style>

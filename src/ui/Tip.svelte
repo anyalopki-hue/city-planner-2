@@ -9,4 +9,4 @@
   }
 </script>
 {#if tip.on}<div class="tip" role="tooltip" style:left="{tip.x}px" style:top="{tip.y}px">{tip.text}</div>{/if}
-<style>.tip { position: fixed; z-index: 90; transform: translate(-50%, calc(-100% - 8px)); padding: 6px 11px; border-radius: 11px; background: #ebeee2; color: var(--ink); font-size: 12.5px; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: 0 8px 20px -8px rgb(0 0 0 / .5); animation: appear .12s; }</style>
+<style>.tip { position: fixed; z-index: 90; transform: translate(-50%, calc(-100% - 8px)); padding: 6px 11px; border-radius: 10px; background: #ebeee2; color: var(--ink); font-size: 12.5px; font-weight: 550; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px -4px rgb(0 0 0 / .35); animation: appear .12s; }</style>

@@ -10,4 +10,4 @@
 </script>
 <ul>{#each moves as m (m.id)}<li class:no={off.includes(m.id)}><Check on={!off.includes(m.id)} size={20} label={m.title} onclick={() => { if (!done) off = off.includes(m.id) ? off.filter((x) => x !== m.id) : [...off, m.id]; }} /><span class="grow"><b>{m.title}</b><span class="small dim">{name(m.from)} → {name(m.to)}</span></span></li>{/each}</ul>
 {#if done}<p class="small dim">{t("Moved. You can undo it.")}</p>{:else}<button class="btn main sm" disabled={!on.length} onclick={apply}>{t("Move {n}", { n: on.length })}</button>{/if}
-<style>li { display: flex; align-items: center; gap: 13px; min-height: 54px; } li + li { border-top: 1px solid var(--line-soft); } b { display: block; font-weight: 600; overflow-wrap: anywhere; } .no .grow { opacity: .5; } ul { margin-bottom: 10px; }</style>
+<style>li { display: flex; align-items: center; gap: 13px; min-height: 54px; } li + li { border-top: 1px solid var(--line-soft); } b { display: block; font-weight: 550; overflow-wrap: anywhere; } .no .grow { opacity: .5; } ul { margin-bottom: 10px; }</style>

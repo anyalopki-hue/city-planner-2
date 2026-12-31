@@ -35,8 +35,8 @@
 </Panel>
 
 <style>
-  :global(.panel.tl) { padding: 14px 22px 8px; } header { display: flex; align-items: center; gap: 14px; min-height: 42px; } h2 { flex: 1; font-size: 27px; } .n { font-weight: 600; font-size: 15px; } .lit { background: var(--accent); color: var(--ink); }
-  section { margin-top: 8px; } section + section { margin-top: 12px; } h3 { display: flex; align-items: center; gap: 12px; height: 32px; font-size: 13.5px; } h3 i { flex: 1; height: 1px; background: var(--line); } h3 b { display: grid; place-items: center; min-width: 49px; height: 23px; padding: 0 11px; border-radius: 12px; background: var(--accent); color: var(--ink); font-size: 11.5px; letter-spacing: .08em; }
+  :global(.panel.tl) { padding: 14px 22px 8px; } header { display: flex; align-items: center; gap: 14px; min-height: 42px; } h2 { flex: 1; font-size: 27px; } .n { font-weight: 550; font-size: 15px; } .lit { background: var(--accent); color: var(--ink); }
+  section { margin-top: 8px; } section + section { margin-top: 12px; } h3 { display: flex; align-items: center; gap: 12px; height: 32px; font-size: 13.5px; } h3 i { flex: 1; height: 1px; background: var(--line); } h3 b { display: grid; place-items: center; min-width: 49px; height: 23px; padding: 0 11px; border-radius: 12px; background: var(--accent); color: var(--ink); font-size: 11.5px; font-weight: 600; letter-spacing: .06em; }
   ul { min-height: 14px; } li + li { border-top: 1px solid var(--line); } .add { border-top: 1px solid var(--line); margin-top: 8px; } .empty { padding-left: 2px; }
   @media (max-width: 760px) { :global(.panel.tl) { padding: 12px 16px 6px; } }
 </style>

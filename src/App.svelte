@@ -49,5 +49,5 @@
 <Toast /><Tip />
 
 <style>
-  .alert { position: fixed; z-index: 65; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 11px 18px; border-radius: 20px; background: #f1d9c4; color: var(--ink); font-weight: 600; font-size: 14px; } .alert button { text-decoration: underline; margin-left: 6px; }
+  .alert { position: fixed; z-index: 65; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 11px 18px; border-radius: 20px; background: #f1d9c4; color: var(--ink); font-weight: 550; font-size: 14px; } .alert button { text-decoration: underline; margin-left: 6px; }
 </style>

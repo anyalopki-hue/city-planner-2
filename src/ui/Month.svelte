@@ -14,4 +14,4 @@
   <div class="grid heads">{#each days.slice(0, 7) as d}<span>{weekdayName(d)}</span>{/each}</div>
   <div class="grid days">{#each days as d (d)}{@render cell(d, d.slice(0, 7) === cursor.slice(0, 7))}{/each}</div>
 </div>
-<style>.nav { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 8px; } .ttl { font-size: 19px; min-height: 36px; padding: 0 10px; } .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .heads { font-size: 11.5px; font-weight: 600; color: var(--t2); text-align: center; margin-bottom: 6px; }</style>
+<style>.nav { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 8px; } .ttl { font-size: 19px; min-height: 36px; padding: 0 10px; } .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .heads { font-size: 11.5px; font-weight: 550; color: var(--t2); text-align: center; margin-bottom: 6px; }</style>

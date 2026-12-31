@@ -21,7 +21,7 @@
 {/if}
 
 <style>
-  .menu { position: fixed; z-index: 70; min-width: 210px; max-width: min(320px, calc(100vw - 20px)); max-height: 420px; padding: 7px; border-radius: 20px; background: linear-gradient(165deg, rgb(98 100 122 / .82), rgb(52 58 72 / .88)); animation: pop .18s var(--ease); outline: 0; }
-  button[role="menuitem"] { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 40px; padding: 6px 12px; border-radius: 13px; font-weight: 600; font-size: 14.5px; text-transform: none; letter-spacing: 0; line-height: 1.25; } button[role="menuitem"]:focus-visible { outline-offset: -2px; } .warn { color: #ffc9ba; } hr { border: 0; border-top: 1px solid var(--line-soft); margin: 6px 10px; }
+  .menu { position: fixed; z-index: 70; min-width: 210px; max-width: min(320px, calc(100vw - 20px)); max-height: 420px; padding: 6px; border-radius: 18px; background: linear-gradient(165deg, rgb(92 96 113 / .8), rgb(52 59 70 / .86)); animation: pop .18s var(--ease); outline: 0; }
+  button[role="menuitem"] { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 40px; padding: 6px 12px; border-radius: 12px; font-weight: 550; font-size: 14.5px; text-transform: none; letter-spacing: 0; line-height: 1.25; } button[role="menuitem"]:focus-visible { outline-offset: -2px; } .warn { color: #ffc9ba; } hr { border: 0; border-top: 1px solid var(--line-soft); margin: 6px 10px; }
   @media (hover: hover) { button[role="menuitem"]:hover { background: var(--fill-2); } } @media (max-width: 760px) { button[role="menuitem"] { min-height: 46px; } }
 </style>
