@@ -1,0 +1,14 @@
+import { date, duration, lang, t, weekdayName } from "./i18n.svelte";
+import { clean, escape, plain } from "./rich";
+import { download } from "./save";
+import { store } from "./store.svelte";
+import { toBase64 } from "./vault";
+import { MOODS } from "./words";
+const QS: Record<string, string> = { good: "What was good today?", learned: "What did I learn?", hard: "What was hard?", thanks: "What am I grateful for?", tomorrow: "What matters tomorrow?" };
+/** One file with every entry. It is made here, in the browser; nothing is sent anywhere. */
+export async function exportJournal(kind: "html" | "md") {
+  const list = store.data.journal.filter((j) => !j.trashedAt).sort((a, b) => (a.date < b.date ? -1 : 1)), facts = (d: string, sleep: number | null) => [store.data.mood[d] ? `${t("Mood")}: ${t(MOODS[store.data.mood[d]! - 1]!)}` : "", store.data.energy[d] ? `${t("Energy")}: ${store.data.energy[d]!.v}%` : "", sleep ? `${t("Sleep")}: ${duration(sleep)}` : ""].filter(Boolean).join(" · "), head = (d: string) => `${weekdayName(d, "long")}, ${date(d, store.s, true)}`;
+  if (kind === "md") return download(`journal-${store.today}.md`, list.map((j) => `## ${head(j.date)}\n${facts(j.date, j.sleep)}\n\n${j.title ? `### ${j.title}\n\n` : ""}${clean(j.html).split(/<\/(?:p|li|h2|blockquote)>/).map((x) => plain(x)).filter(Boolean).join("\n\n")}\n${Object.entries(j.answers).map(([k, v]) => `\n**${t(QS[k] ?? k)}** ${v}`).join("\n")}${j.tags.length ? `\n\n${j.tags.map((x) => "#" + x).join(" ")}` : ""}`).join("\n\n---\n\n"), "text/markdown;charset=utf-8");
+  let body = ""; for (const j of list) { let pics = ""; for (const id of j.files) { const a = store.data.attachments.find((x) => x.id === id), b = a && (await store.file(id)); if (b) pics += a.kind === "photo" ? `<img alt="" src="data:${escape(b.type)};base64,${toBase64(await b.arrayBuffer())}">` : `<audio controls src="data:${escape(b.type)};base64,${toBase64(await b.arrayBuffer())}"></audio>`; } body += `<article><h2>${escape(head(j.date))}</h2><p class="f">${escape(facts(j.date, j.sleep))}</p>${j.title ? `<h3>${escape(j.title)}</h3>` : ""}${clean(j.html)}${pics}${Object.entries(j.answers).map(([k, v]) => `<p><i>${escape(t(QS[k] ?? k))}</i><br>${escape(v)}</p>`).join("")}${j.tags.length ? `<p class="f">${escape(j.tags.map((x) => "#" + x).join(" "))}</p>` : ""}</article>`; }
+  download(`journal-${store.today}.html`, `<!doctype html><html lang="${lang()}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(t("Journal"))}</title><style>body{font:17px/1.6 Georgia,serif;max-width:680px;margin:48px auto;padding:0 20px;color:#22261f;background:#fbfaf5}article{padding:28px 0;border-top:1px solid #ddd}h2{font-size:22px;margin:0}.f{color:#777;font-size:14px;margin:2px 0 14px}img{max-width:100%;border-radius:8px}</style><h1>${escape(t("Journal"))}</h1>${body}</html>`, "text/html;charset=utf-8");
+}

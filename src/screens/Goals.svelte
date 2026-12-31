@@ -1,0 +1,49 @@
+<script lang="ts">
+  import { yearOf } from "../lib/dates";
+  import { goalAlive, goalTotal, progressAt, spheres, stagesOf, valueAt, yearGoals } from "../lib/goals";
+  import { count, date, t } from "../lib/i18n.svelte";
+  import { store } from "../lib/store.svelte";
+  import type { Goal, Horizon } from "../lib/types";
+  import { goalValue } from "../lib/words";
+  import Icon from "../ui/Icon.svelte";
+  import { overlays } from "../ui/overlay.svelte";
+  import Panel from "../ui/Panel.svelte";
+  import Seg from "../ui/Seg.svelte";
+  import { wide } from "../ui/wide.svelte";
+  import Wheel from "../vision/Wheel.svelte";
+  import GoalDetail from "./GoalDetail.svelte";
+  let level = $state<Horizon | "all" | "done">("year"), only = $state("");
+  const d = $derived(store.data), open = $derived(d.goals.find((g) => g.id === store.focusId && !g.trashedAt)), cats = $derived(d.categories.filter((c) => !c.archived && (c.sphere || d.goals.some((g) => goalAlive(g) && g.categoryId === c.id))).sort((a, b) => a.sort - b.sort));
+  const fits = (g: Goal) => (level === "done" ? !g.trashedAt && (!!g.doneOn || !!g.archivedOn) : goalAlive(g) && (level === "all" ? !g.parentId : level === "year" ? yearGoals(d, yearOf(store.today)).includes(g) : g.horizon === level));
+  const groups = $derived(cats.filter((c) => !only || c.id === only).map((c) => ({ c, list: d.goals.filter((g) => g.categoryId === c.id && fits(g)).sort((a, b) => +!!a.doneOn - +!!b.doneOn || a.sort - b.sort) })).filter((g) => g.list.length || (level === "year" && g.c.sphere)));
+  const share = (l: Goal[]) => (l.length ? Math.round((l.reduce((n, g) => n + progressAt(d, g, store.today), 0) / l.length) * 100) : 0);
+  const pick = (id: string) => (only = only === id ? "" : id);
+</script>
+
+<main class="screen wide goals" class:split={!!open}>
+  <header class="head"><h1 class="serif">{t("Goals")}</h1><Seg label={t("Horizon")} value={level} options={[{ id: "year", name: t("Year") }, { id: "quarter", name: t("Quarter") }, { id: "month", name: t("Month") }, { id: "week", name: t("Week") }, { id: "day", name: t("Day") }, { id: "all", name: t("All") }, { id: "done", name: t("Done") }]} onchange={(v) => (level = v)} /><button class="btn main" onclick={() => overlays.open({ kind: "goal", id: "", draft: { categoryId: only || cats[0]?.id || "life", horizon: level === "all" || level === "done" ? "year" : level } })}><Icon name="plus" size={18} stroke={2} />{t("New goal")}</button></header>
+  <div class="body">
+    <div class="main">
+      {#if !open || !wide()}<div class="tags"><button class="tag" class:on={!only} onclick={() => (only = "")}>{t("All spheres")}</button>{#each cats as c (c.id)}<button class="tag" class:on={only === c.id} onclick={() => pick(c.id)}><i style:background={c.color}></i>{t(c.name)}</button>{/each}</div>{/if}
+      <Panel class="gl">
+        {#each groups as g (g.c.id)}<section>
+          <header><i class="sw" style:background={g.c.color}></i><h2 class="serif">{t(g.c.name)}</h2><span class="tn">{share(g.list)}%</span><button class="orb bare" aria-label={t("Add a goal in {name}", { name: t(g.c.name) })} onclick={() => overlays.open({ kind: "goal", id: "", draft: { categoryId: g.c.id, horizon: level === "all" || level === "done" ? "year" : level } })}><Icon name="plus" size={17} stroke={2} /></button></header>
+          <ul>{#each g.list as x (x.id)}{@const p = progressAt(d, x, store.today)}{@const parts = stagesOf(d, x.id).length}
+            <li class:on={open?.id === x.id}><button onclick={() => store.go("goals", open?.id === x.id ? "" : x.id)}><span class="line"><b>{x.title}</b><span class="tn">{Math.round(p * 100)}%</span></span><span class="meter"><i style:width="{p * 100}%"></i></span><span class="small dim"><span class="tn">{goalValue(x, valueAt(d, x, store.today), goalTotal(d, x))}</span>{#if x.doneOn}<span>{t("reached {day}", { day: date(x.doneOn, store.s) })}</span>{:else if x.due}<span class:late={x.due < store.today}>{t("by {day}", { day: date(x.due, store.s, yearOf(x.due) !== yearOf(store.today)) })}</span>{/if}{#if parts}<span>{count(parts, "stage")}</span>{/if}{#if x.archivedOn}<span>{t("archived")}</span>{/if}</span></button></li>{/each}
+            {#if !g.list.length}<li class="none small dim">{t("No goals here yet.")}</li>{/if}</ul></section>{/each}
+        {#if !groups.length}<p class="empty">{level === "done" ? t("Goals you reach will stay here.") : t("Nothing on this level yet. A year goal can be split into quarters, months, weeks and days.")}</p>{/if}
+      </Panel>
+    </div>
+    {#if open}{#key open.id}<GoalDetail goal={open} />{/key}
+    {:else if spheres(d).length > 2}<Panel class="gw"><h2 class="cap">{store.s.wheel === "progress" ? t("Progress by sphere") : t("How content you are")}</h2><Wheel onpick={(id) => overlays.open({ kind: "sphere", id })} /><Seg small label={t("What the wheel shows")} value={store.s.wheel} options={[{ id: "progress", name: t("Progress") }, { id: "satisfaction", name: t("Contentment") }]} onchange={(v) => store.set({ wheel: v })} /></Panel>{/if}
+  </div>
+</main>
+
+<style>
+  .goals .head :global(.seg) { width: 560px; } .body { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr) 400px; } .split .body { grid-template-columns: minmax(0, 1fr) minmax(360px, 1.05fr); } .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; } .tags i { width: 9px; height: 9px; border-radius: 50%; }
+  .goals :global(.gl) { padding: 8px 24px 16px; } section { padding: 12px 0 4px; } section + section { border-top: 1px solid var(--line-soft); } section header { display: flex; align-items: center; gap: 10px; min-height: 38px; } h2.serif { font-size: 22px; flex: 1; } .sw { width: 10px; height: 10px; border-radius: 50%; } section header .tn { font-weight: 650; } section header .orb { margin-right: -10px; }
+  ul { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 28px; padding-bottom: 8px; } .split ul { grid-template-columns: 1fr; } li button { display: block; width: calc(100% + 24px); margin: 0 -12px; padding: 9px 12px 10px; border-radius: 15px; transition: background-color .2s; } .line { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; } .line b { font-weight: 600; font-size: 15.5px; overflow-wrap: anywhere; } .line .tn { font-weight: 600; } .meter { display: block; } .small { display: flex; flex-wrap: wrap; gap: 0 14px; margin-top: 7px; } .late { color: #ffcdbd; } li.on button { background: rgb(255 255 255 / .13); } .none { padding: 6px 0 10px; }
+  .goals :global(.gw) { padding: 20px 22px; } .goals :global(.gw .wheel) { height: 360px; margin: 8px -10px 12px; flex: none; } @media (hover: hover) { li button:hover { background: rgb(255 255 255 / .08); } }
+  @media (max-width: 1240px) { .body { grid-template-columns: minmax(0, 1fr); } .split .body { grid-template-columns: minmax(0, 1fr); } .split .main { display: none; } .goals .head :global(.seg) { width: 470px; } .body > :global(.gw) { order: -1; } }
+  @media (max-width: 760px) { .goals .head :global(.seg) { width: 100%; overflow-x: auto; grid-template-columns: repeat(7, minmax(74px, 1fr)); scrollbar-width: none; } .tags { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px 12px; padding: 0 14px; scrollbar-width: none; } .tags .tag { flex: none; } ul { grid-template-columns: minmax(0, 1fr); } .goals :global(.gl) { padding: 4px 16px 10px; } .body > :global(.gw) { order: 2; } .goals :global(.gw .wheel) { height: min(84vw, 360px); } }
+</style>
