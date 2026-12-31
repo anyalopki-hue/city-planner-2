@@ -17,5 +17,5 @@
 </Panel>
 
 <style>
-  :global(.lb) { display: flex; flex-direction: column; } header { display: flex; justify-content: space-between; align-items: center; } h2 { font-size: 32px; line-height: 1.12; letter-spacing: -.012em; } .m { opacity: 0; transition: opacity .2s; margin: -6px -8px -6px 0; } :global(.lb:hover) .m, :global(.lb:focus-within) .m { opacity: 1; } @media (hover: none) { .m { opacity: .8; } } @media (max-width: 1280px) and (min-width: 1101px) { h2 { font-size: 28px; } }
+  :global(.lb) { display: flex; flex-direction: column; } header { display: flex; justify-content: space-between; align-items: center; } h2 { font-size: 32px; line-height: 1.12; letter-spacing: -.012em; } h2:lang(ru) { font-size: 25px; white-space: nowrap; } .m { opacity: 0; transition: opacity .2s; margin: -6px -8px -6px 0; } :global(.lb:hover) .m, :global(.lb:focus-within) .m { opacity: 1; } @media (hover: none) { .m { opacity: .8; } } @media (max-width: 1280px) and (min-width: 1101px) { h2 { font-size: 28px; } }
 </style>

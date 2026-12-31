@@ -1,1 +1,30 @@
-
+<script lang="ts">
+  import { type Overlay, overlays } from "../ui/overlay.svelte";
+  import type { Component } from "svelte";
+  import Assistant from "./Assistant.svelte";
+  import Command from "./Command.svelte";
+  import DaySheet from "./DaySheet.svelte";
+  import DoneSheet from "./DoneSheet.svelte";
+  import EnergySheet from "./EnergySheet.svelte";
+  import Focus from "./Focus.svelte";
+  import FocusPill from "./FocusPill.svelte";
+  import GoalSheet from "./GoalSheet.svelte";
+  import GoalValue from "./GoalValue.svelte";
+  import HabitSheet from "./HabitSheet.svelte";
+  import InboxSheet from "./InboxSheet.svelte";
+  import MetricSheet from "./MetricSheet.svelte";
+  import MetricsPick from "./MetricsPick.svelte";
+  import MoreSheet from "./MoreSheet.svelte";
+  import OffDay from "./OffDay.svelte";
+  import Phrases from "./Phrases.svelte";
+  import Settings from "./Settings.svelte";
+  import SphereSheet from "./SphereSheet.svelte";
+  import TaskSheet from "./TaskSheet.svelte";
+  import Unfinished from "./Unfinished.svelte";
+  import WeekPlan from "./WeekPlan.svelte";
+  import Wrapped from "./Wrapped.svelte";
+  type Any = Component<{ o: any; close: () => void }>;
+  const PARTS: Record<Overlay["kind"], Any> = { task: TaskSheet, habit: HabitSheet, goal: GoalSheet, goalValue: GoalValue, unfinished: Unfinished, done: DoneSheet, energy: EnergySheet, metric: MetricSheet, metrics: MetricsPick, phrases: Phrases, sphere: SphereSheet, day: DaySheet, wrapped: Wrapped, settings: Settings, assistant: Assistant, inbox: InboxSheet, focus: Focus, plan: WeekPlan, command: Command, more: MoreSheet, offday: OffDay };
+</script>
+{#each overlays.list as o (o.key)}{@const Part = PARTS[o.kind]}<Part {o} close={() => overlays.close(o.key)} />{/each}
+<FocusPill />

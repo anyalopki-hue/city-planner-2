@@ -2,7 +2,7 @@
 const CORE = __CORE__, NAME = "planner2-__VERSION__";
 // Some servers send "Vary: Origin", which would hide a stored file from the page that asks for it.
 const ANY = { ignoreVary: true };
-self.addEventListener("install", (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())));
+self.addEventListener("install", (e) => e.waitUntil(caches.open(NAME).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
 // Another app can share this domain, so only caches with this app's own name are ever removed.
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((all) => Promise.all(all.filter((k) => k.startsWith("planner2-") && k !== NAME).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {

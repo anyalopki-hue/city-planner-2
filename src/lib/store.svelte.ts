@@ -3,7 +3,7 @@ import { db, disk } from "./db";
 import { demoData, DEMO_DAY, DEMO_TIME } from "./demo";
 import { APP, emptyData, newEntry, newTask, normalize, readBackup, uid, Unreadable, VERSION } from "./doc";
 import { amountOn, entryKey, planOn } from "./habits";
-import { type Lang, setLang, t } from "./i18n.svelte";
+import { lang, type Lang, setLang, t } from "./i18n.svelte";
 import type { Parsed } from "./parse";
 import { occurrenceId, preview, roll, toSeries } from "./tasks";
 import { type Attachment, type Data, type Day, type Goal, type Habit, type JournalEntry, type Key, KEYS, type Settings, type Task } from "./types";
@@ -82,9 +82,11 @@ class Store {
   }
   private async open(mode: Mode, quietly = false) {
     this.flush(); const d = await this.read(mode); if (!quietly) { this.past = []; this.toast = null; this.started = Date.now(); } this.mode = mode;
-    if (d) this.data = d; else { this.lock = ""; this.key = this.seal = null; this.data = mode === "demo" ? demoData() : emptyData(); this.mark(KEYS); }
+    if (d) this.data = d; else { this.lock = ""; this.key = this.seal = null; this.data = mode === "demo" ? demoData() : this.fresh(); this.mark(KEYS); }
     if (!quietly) { this.today = this.day = "2000-01-01"; } this.tick(); if (mode === "own") { this.newDay(); void this.copyDay(); }
   }
+  /** A new planner starts with the habits of the chosen language: clock, currency and the first phrase. */
+  private fresh(): Data { const d = emptyData(); if (lang() === "ru") d.settings = { ...d.settings, clock: "24", currency: "RUB", phrases: d.settings.phrases.map((p) => ({ ...p, text: t(p.text) })) }; return d; }
   private mark(keys: Key[]) { for (const k of keys) if (!(k === "journal" && this.lock === "locked")) this.dirty.add(k); clearTimeout(this.saveTimer); this.saveTimer = window.setTimeout(() => void this.save(), 180); }
   private async rows(): Promise<Record<string, unknown>> { const out: Record<string, unknown> = {}; for (const k of this.dirty) out[k] = k === "journal" && this.key && this.seal ? (this.seal = await seal(this.key, this.seal.salt, this.data.journal)) : this.data[k]; return out; }
   private async save() {

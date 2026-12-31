@@ -9,7 +9,7 @@ export const setLang = (l: Lang) => { now.lang = l; document.documentElement.lan
 const fill = (s: string, v?: Record<string, string | number>) => (v ? s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? "")) : s);
 /** English is the key; a missing translation shows the English words instead of nothing. */
 export const t = (en: string, v?: Record<string, string | number>) => fill(now.lang === "ru" ? (RU[en] ?? en) : en, v);
-const ODD: Record<string, string> = { "good-energy day": "good-energy days", "day of journaling": "days of journaling", "goal reached": "goals reached", "task done": "tasks done", "habit kept": "habits kept", entry: "entries", glass: "glasses" };
+const ODD: Record<string, string> = { "goal moved": "goals moved", "good-energy day": "good-energy days", "day of journaling": "days of journaling", "goal reached": "goals reached", "task done": "tasks done", "habit kept": "habits kept", entry: "entries", glass: "glasses" };
 const ruForm = (n: number) => { const a = Math.abs(n) % 100, b = a % 10; return !Number.isInteger(n) ? 1 : a > 10 && a < 20 ? 2 : b === 1 ? 0 : b > 1 && b < 5 ? 1 : 2; };
 /** The word that goes with a number: "2 goals", «2 цели». */
 export const word = (n: number, one: string) => (now.lang === "ru" ? (RU_PLURAL[one]?.[ruForm(n)] ?? one) : n === 1 ? one : (ODD[one] ?? one + "s"));
@@ -29,7 +29,7 @@ export const monthYear = (d: Day) => `${monthName(d)} ${d.slice(0, 4)}`;
 /** A date in the order the user chose. */
 export function date(d: Day, s: Pick<Settings, "dateFormat">, year = false) {
   if (s.dateFormat === "iso") return year ? d : d.slice(5); const m = fmt(d, { month: "short", day: "numeric" }), day = String(+d.slice(8)), mon = now.lang === "ru" ? m.replace(/^\d+\s*/, "").replace(".", "") : fmt(d, { month: "short" });
-  return (s.dateFormat === "mdy" ? `${mon} ${day}` : `${day} ${mon}`) + (year ? ` ${d.slice(0, 4)}` : "");
+  return (s.dateFormat === "mdy" ? `${mon}\u00a0${day}` : `${day}\u00a0${mon}`) + (year ? ` ${d.slice(0, 4)}` : "");
 }
 export const clock = (time: string, s: Pick<Settings, "clock">) => { if (s.clock === "24") return time; const h = +time.slice(0, 2); return `${h % 12 || 12}:${time.slice(3)} ${h < 12 ? "AM" : "PM"}`; };
 export const duration = (m: number) => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? (r ? `${h} ${t("h")} ${r} ${t("min")}` : `${h} ${t("h")}`) : `${r} ${t("min")}`; };

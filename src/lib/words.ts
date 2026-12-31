@@ -12,7 +12,7 @@ export function ruleName(r: Rule): string {
 }
 export const planName = (p: HabitPlan) => (p.every === "day" ? (p.days === 127 ? t("Every day") : p.days === 31 ? t("On weekdays") : dayNames(p.days)) : p.every === "week" ? t("{n} a week", { n: count(p.times, "time") }) : t("{n} a month", { n: count(p.times, "time") }));
 export const energyWords = (v: number) => t(v <= 20 ? "Take it slow. Essentials are enough." : v <= 40 ? "One small thing at a time." : v <= 60 ? "Keep a comfortable pace." : v <= 75 ? "Steady. Three things, done well." : "Full tank. A good day for the hard thing.");
-export const MOODS = ["Hard", "Low", "Even", "Good", "Bright"];
+export const MOODS = ["Hard", "Down", "Even", "Good", "Bright"];
 export const unitWord = (n: number, unit: string) => (unit === "glasses" || unit === "glass" ? word(n, "glass") : t(unit));
 import type { Goal } from "./types";
 import { money, num } from "./i18n.svelte";
