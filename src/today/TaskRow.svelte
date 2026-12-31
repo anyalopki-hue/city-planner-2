@@ -16,7 +16,7 @@
 
 <div class="row" class:leaving class:compact class:done={task.doneOn && !leaving} use:swipe={{ right: leaving ? undefined : tick, left: leaving || task.doneOn ? undefined : () => store.tomorrow([task.id]) }}>
   <span class="under r" aria-hidden="true"><Icon name="check" size={20} stroke={2.4} /></span><span class="under l" aria-hidden="true">{t("Tomorrow")}</span>
-  <div class="slide" data-slide>
+  <div class="slide" data-slide data-origin>
     <span class="bx" bind:this={box}><Check on={!!task.doneOn} size={22} label={task.title} onclick={tick} /></span>
     <button class="main" onclick={() => overlays.open({ kind: "task", id: task.id })}>
       <span class="title"><span class="ink" bind:this={title}>{task.title}</span></span>

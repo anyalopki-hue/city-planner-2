@@ -12,9 +12,17 @@ const offline = (): Plugin => ({
     this.emitFile({ type: "asset", fileName: "sw.js", source: code.replace("__CORE__", JSON.stringify(["./", "./manifest.webmanifest", "./icon-192.png", ...files])).replace("__VERSION__", version) });
   },
 });
+/** Only the public key may ever reach a page. A key with full rights stops the build before it can be published. */
+const publicKeyOnly = (): Plugin => ({
+  name: "public-key-only",
+  configResolved(c) {
+    const k = String(c.env.VITE_SUPABASE_ANON_KEY ?? ""); let role = ""; try { role = JSON.parse(Buffer.from(k.split(".")[1] ?? "", "base64url").toString()).role ?? ""; } catch { /* the newer keys are not tokens */ }
+    if (k.startsWith("sb_secret_") || (role && role !== "anon")) throw new Error("VITE_SUPABASE_ANON_KEY holds a secret key. Use the publishable (anon) key: everyone who opens the page can read it.");
+  },
+});
 export default defineConfig({
-  plugins: [svelte(), offline()],
+  plugins: [svelte(), offline(), publicKeyOnly()],
   base: "./",
   build: { target: "safari16.4", assetsInlineLimit: 2048 },
-  test: { include: ["tests/unit/**/*.test.ts"] },
+  test: { include: [process.env.CLOUD ? "tests/cloud/**/*.test.ts" : "tests/unit/**/*.test.ts"] },
 });

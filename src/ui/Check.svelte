@@ -8,10 +8,10 @@
 </button>
 
 <style>
-  .check { position: relative; flex: none; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .32); display: grid; place-items: center; color: var(--ink); background: rgb(255 255 255 / .06); box-shadow: inset 0 0 0 1.4px rgb(247 243 236 / .72); transition: background-color .2s var(--ease), box-shadow .2s, transform .18s var(--ease); }
+  .check { position: relative; flex: none; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .32); display: grid; place-items: center; color: var(--ink); background: rgb(255 255 255 / .06); box-shadow: inset 0 0 0 1.4px rgb(247 243 236 / .72); transition: background-color .2s var(--ease), box-shadow .2s, transform var(--t-press) var(--ease); }
   .round { border-radius: 50%; background: rgb(255 255 255 / .05); }
   .check::after { content: ""; position: absolute; inset: calc((var(--s) - 44px) / 2); }
-  .check:active { transform: scale(.95); }
+  .check:active { transform: scale(.97, .94); }
   .on { background: var(--accent); box-shadow: inset 0 0 0 1.4px var(--accent); }
   path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset .2s .03s var(--ease), opacity .05s; } .on path { stroke-dashoffset: 0; opacity: 1; }
   @media (hover: hover) { .check:hover:not(.on):not(:disabled) { background: rgb(255 255 255 / .18); } }

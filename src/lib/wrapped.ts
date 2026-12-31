@@ -13,6 +13,10 @@ export type Chart =
 export interface Slide { id: string; kicker: string; big: string; line: string; chart?: Chart; foot?: string }
 
 export const spanName = (k: Kind, a: Day, b: Day, s: Data["settings"]) => (k === "day" ? `${weekdayName(a, "long")}, ${date(a, s)}` : k === "week" ? `${date(a, s)} – ${date(b, s)}` : k === "month" ? monthYear(a) : a.slice(0, 4));
+/** The earliest day that anything was noted on; "" for an empty planner. */
+export function firstDay(d: Data): Day | "" { let a = ""; const see = (x: string | null | undefined) => { if (x && (!a || x < a)) a = x; }; for (const t of d.tasks) see(t.doneOn); for (const x of Object.keys(d.energy)) see(x); for (const k of Object.keys(d.entries)) see(k.slice(-10)); for (const j of d.journal) see(j.date); return a; }
+/** Is there anything to tell about these days? */
+export const told = (d: Data, a: Day, b: Day) => { const r = (x: string | null | undefined) => !!x && x >= a && x <= b; return d.tasks.some((t) => r(t.doneOn)) || Object.keys(d.energy).some(r) || Object.keys(d.entries).some((k) => r(k.slice(-10))) || d.journal.some((j) => r(j.date)); };
 /** Splits a period into the parts that a chart shows side by side. */
 function cells(k: Kind, a: Day, b: Day): { label: string; a: Day; b: Day }[] {
   if (k === "year") return Array.from({ length: 12 }, (_, i) => { const s = addMonths(a, i); return { label: monthName(s).slice(0, 1), a: s, b: monthEnd(s) }; });

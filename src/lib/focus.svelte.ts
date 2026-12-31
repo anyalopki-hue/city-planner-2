@@ -12,10 +12,12 @@ class Focus {
   private beat() { clearInterval(this.timer); this.timer = window.setInterval(() => this.tick(), 500); }
   private tick() { this.now = Date.now(); if (this.run?.since && this.run.spent + this.now - this.run.since >= this.run.minutes * 60_000 && !this.done) { this.done = true; this.pause(); this.run = { ...this.run!, spent: this.run!.minutes * 60_000 }; this.keep(); void this.bell(); } }
   private async bell() { if (store.s.notify && "Notification" in window && Notification.permission === "granted" && document.hidden) new Notification(t("The focus block is over"), { body: this.run?.title || "" }); }
-  start(taskId: string | null, title: string, minutes: number) { this.done = false; this.run = { taskId, title, minutes, startedAt: new Date().toISOString(), spent: 0, since: Date.now(), mode: store.mode }; this.now = Date.now(); this.keep(); this.beat(); }
+  start(taskId: string | null, title: string, minutes: number) { this.done = false; this.run = { taskId, title, minutes, startedAt: new Date().toISOString(), spent: 0, since: Date.now(), mode: store.space }; this.now = Date.now(); this.keep(); this.beat(); }
   pause() { if (!this.run?.since) return; clearInterval(this.timer); this.run = { ...this.run, spent: this.run.spent + Date.now() - this.run.since, since: null }; this.keep(); }
   resume() { if (!this.run || this.run.since) return; this.done = false; this.now = Date.now(); this.run = { ...this.run, since: this.now }; this.keep(); this.beat(); }
   more(min: number) { if (!this.run) return; this.run = { ...this.run, minutes: this.run.minutes + min }; this.done = false; this.resume(); this.keep(); }
+  /** Another planner is open now: this block does not belong to it. */
+  drop() { clearInterval(this.timer); this.run = null; this.done = false; this.keep(); }
   /** Writes the block down, unless it was shorter than a minute. */
   finish(result = "", taskDone = false) { const r = this.run; if (!r) return; this.pause(); const minutes = Math.round((this.run?.spent ?? 0) / 60_000); clearInterval(this.timer); this.run = null; this.done = false; this.keep(); if (minutes >= 1) store.act((d) => ({ focus: [...d.focus, { id: uid(), taskId: r.taskId, title: r.title, date: store.today, startedAt: r.startedAt, minutes, finished: minutes >= r.minutes, result }] })); if (taskDone && r.taskId) store.complete(r.taskId); return minutes; }
 }

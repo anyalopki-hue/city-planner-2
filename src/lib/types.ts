@@ -49,10 +49,12 @@ export interface Report { id: string; /** "week:2026-12-07", "month:2026-11"... 
 export interface Phrase { id: string; /** *Stars* mark the part in italics. */ text: string }
 export const OFF_KINDS = ["rest", "sick", "holiday"] as const;
 export type OffKind = (typeof OFF_KINDS)[number];
+export type Motion = "full" | "calm" | "off";
 export interface Settings {
-  name: string; tz: string; dateFormat: "dmy" | "mdy" | "iso"; clock: "12" | "24"; /** 0 Sunday, 1 Monday, 6 Saturday. */ weekStart: 0 | 1 | 6; currency: string; afternoon: string; evening: string;
-  notify: boolean; dayReview: string | null; motion: "full" | "calm"; field: "dusk" | "ember" | "slate"; depth: number;
+  name: string; tz: string; dateFormat: "dmy" | "mdy" | "iso"; clock: "12" | "24"; /** 0 Sunday, 1 Monday, 6 Saturday. */ weekStart: 0 | 1 | 6; currency: string; /** Where the parts of the day begin. The time before the morning belongs to the evening. */ morning: string; afternoon: string; evening: string;
+  notify: boolean; dayReview: string | null; motion: Motion; field: "dusk" | "ember" | "slate"; depth: number;
   phrases: Phrase[]; phraseId: string; pinned: boolean; rotate: boolean; /** Vision blocks that were put away. */ hidden: string[]; metrics: string[]; wheel: "progress" | "satisfaction"; goodEnergy: number; focusMinutes: number;
+  /** A small picture, kept as a data address. */ avatar: string; /** Follows the account to other devices; empty: as chosen on this one. */ lang: "" | "en" | "ru"; /** Unfinished tasks move to the new day by themselves. */ carry: boolean; /** The journal locks itself when the app is left for a while. */ lockAway: boolean;
 }
 export interface Data {
   settings: Settings; categories: Category[]; projects: Project[]; tasks: Task[]; series: Series[]; habits: Habit[]; /** "habitId|day" → amount. */ entries: Record<string, number>;

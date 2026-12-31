@@ -1,7 +1,9 @@
 {
   "name": "project-you",
   "private": true,
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "version": "1.0.0",
   "type": "module",
   "scripts": {
@@ -9,8 +11,10 @@
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test:unit": "vitest run",
+    "test:cloud": "CLOUD=1 vitest run",
     "preview": "vite preview --port 5210",
-    "test:e2e": "node tests/e2e/app.cjs"
+    "test:e2e": "node tests/e2e/app.cjs",
+    "test:accounts": "node tests/e2e/accounts.cjs"
   },
   "devDependencies": {
     "@fontsource-variable/figtree": "^6.0.1",
@@ -27,5 +31,8 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0"
   }
 }

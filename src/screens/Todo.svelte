@@ -9,6 +9,7 @@
   import { PERIOD_NAME, PRIORITY } from "../lib/words";
   import { Leaving } from "../today/leaving.svelte";
   import TaskRow from "../today/TaskRow.svelte";
+  import Create from "../ui/Create.svelte";
   import Icon from "../ui/Icon.svelte";
   import Menu from "../ui/Menu.svelte";
   import Month from "../ui/Month.svelte";
@@ -53,7 +54,7 @@
   <header class="head"><h1 class="serif">{t("To-Do")}</h1>
     <Seg label={t("View")} value={mode} options={[{ id: "list", name: t("List") }, { id: "day", name: t("Day") }, { id: "week", name: t("Week") }, { id: "month", name: t("Month") }, { id: "board", name: t("Board") }]} onchange={(v) => { mode = v as Mode; cursor = store.today; }} />
     <button class="orb find" aria-label={t("Search everything")} title="⌘K / Ctrl K" onclick={() => overlays.open({ kind: "command" })}><Icon name="search" size={17} stroke={2} /></button>
-    <button class="btn main" onclick={() => overlays.open({ kind: "task", id: "", draft: place })}><Icon name="plus" size={18} stroke={2} />{t("New task")}</button></header>
+    <Create label={t("New task")} onclick={() => overlays.open({ kind: "task", id: "", draft: place })} /></header>
 
   {#if mode === "list"}
     <div class="body">
@@ -70,7 +71,7 @@
         {#if view === "overdue" && counts.overdue && !picked}<button class="btn sm" onclick={() => overlays.open({ kind: "unfinished" })}>{t("Go through them one by one")}</button>{/if}
         <div use:sortable={{ ondrop: toDay, off: picking || view === "trash" || view === "completed" || f.sort !== "plan" }} class="lists">
           {#each groups as g (g.key)}{#if g.name}<h3 class="cap" class:now={g.key === store.today}>{g.name}</h3>{/if}
-            <ul data-group={g.key}>{#each g.list as x (x.id)}<li data-id={x.id} animate:flip={flipMs()} out:folding class:sel={sel.has(x.id)}>
+            <ul data-group={g.key}>{#each g.list as x (x.id)}<li data-id={x.id} animate:flip={flipMs()} in:folding out:folding class:sel={sel.has(x.id)}>
               {#if picking}<button class="pickrow" role="checkbox" aria-checked={sel.has(x.id)} aria-label={x.title} onclick={() => pick(x.id)}></button>{/if}
               {#if view === "trash" && !picked && !f.text}<div class="gone"><span class="grow">{x.title}</span><button class="btn sm" onclick={() => store.restore([x.id])}>{t("Restore")}</button><button class="orb bare" aria-label={t("Delete for good")} onclick={() => store.erase([x.id])}><Icon name="x" size={17} /></button></div>
               {:else}<TaskRow task={x} compact leaving={gone.has(x.id)} showDate={!dated && !picked && view !== "today" && view !== "tomorrow"} onfinish={(a, b) => finish(x, a, b)} />{/if}</li>{/each}</ul>{/each}

@@ -5,8 +5,10 @@
   import { store } from "../lib/store.svelte";
   import type { Day, Habit } from "../lib/types";
   import { planName } from "../lib/words";
+  import Create from "../ui/Create.svelte";
   import Heat from "../ui/Heat.svelte";
   import Icon from "../ui/Icon.svelte";
+  import { unfold } from "../ui/motion";
   import { overlays } from "../ui/overlay.svelte";
   import Panel from "../ui/Panel.svelte";
   import Seg from "../ui/Seg.svelte";
@@ -28,7 +30,7 @@
 </script>
 
 <main class="screen wide habits" class:split={!!open}>
-  <header class="head"><h1 class="serif">{t("Habits")}</h1><Seg label={t("Period")} value={view} options={[{ id: "week", name: t("Week") }, { id: "month", name: t("Month") }, { id: "year", name: t("Year") }]} onchange={(v) => { view = v; cursor = store.today; }} /><button class="btn main" onclick={() => overlays.open({ kind: "habit", id: "" })}><Icon name="plus" size={18} stroke={2} />{t("New habit")}</button></header>
+  <header class="head"><h1 class="serif">{t("Habits")}</h1><Seg label={t("Period")} value={view} options={[{ id: "week", name: t("Week") }, { id: "month", name: t("Month") }, { id: "year", name: t("Year") }]} onchange={(v) => { view = v; cursor = store.today; }} /><Create label={t("New habit")} onclick={() => overlays.open({ kind: "habit", id: "" })} /></header>
   <div class="body">
     <Panel class="hl">
       <div class="bar"><div class="flex"><button class="orb bare" aria-label={t("Earlier")} onclick={() => move(-1)}><Icon name="prev" size={18} stroke={2} /></button><button class="cap press" onclick={() => (cursor = store.today)}>{head}</button><button class="orb bare" aria-label={t("Later")} disabled={span[1] >= store.today} onclick={() => move(1)}><Icon name="next" size={18} stroke={2} /></button></div>
@@ -48,14 +50,14 @@
       {#if !list.length}<p class="empty">{old ? t("Nothing in the archive.") : t("A habit can be a tick, a number of glasses, minutes, money or something you stay away from. Start with one.")}</p>{/if}
       <footer>{#if gone || old}<button class="btn quiet sm" onclick={() => (old = !old)}><Icon name="archive" size={16} />{old ? t("Back to habits") : t("Archive · {n}", { n: gone })}</button>{/if}<button class="btn quiet sm" onclick={() => overlays.open({ kind: "offday", day: store.today })}><Icon name="moon" size={16} />{t("Day off")}</button></footer>
     </Panel>
-    {#if open}{#key open.id}<HabitDetail habit={open} />{/key}{/if}
+    {#if open}{#key open.id}<div class="detail" in:unfold><HabitDetail habit={open} /></div>{/key}{/if}
   </div>
 </main>
 
 <style>
   .body { display: grid; gap: 16px; align-items: start; } .split .body { grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); }
   .habits :global(.hl) { padding: 16px 24px 12px; } .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; } .bar .flex { gap: 2px; margin-left: -10px; } .bar .cap { min-height: 36px; padding: 0 4px; white-space: nowrap; } dl { display: flex; gap: 26px; } dt { font-size: 12px; font-weight: 550; color: var(--t2); } dd { margin: 0; font-size: 20px; white-space: nowrap; } .split .lg { display: none; }
-  .cols, li.week { display: grid; grid-template-columns: minmax(150px, 1fr) repeat(7, minmax(32px, 58px)) 46px; align-items: center; } .cols { margin-top: 12px; font-size: 12px; text-align: center; color: var(--t2); } .cols b { display: block; font-weight: 550; } .cols i { font-style: normal; font-weight: 550; } .cols .now { color: #fff; }
+  .cols, li.week { display: grid; grid-template-columns: minmax(150px, 1fr) repeat(7, minmax(32px, 50px)) 46px; align-items: center; } .cols { margin-top: 12px; font-size: 12px; text-align: center; color: var(--t2); } .cols b { display: block; font-weight: 550; } .cols i { font-style: normal; font-weight: 550; } .cols .now { color: #fff; }
   h2 { font-size: 20px; margin: 14px 0 2px; } li { min-height: 58px; } li + li { border-top: 1px solid var(--line-soft); } li.month, li.year { display: flex; align-items: center; gap: 14px; } .who { display: flex; align-items: center; gap: 13px; min-width: 0; min-height: 52px; border-radius: 12px; padding-right: 8px; } li.month .who { width: 190px; flex: none; } li.year .who { width: 250px; flex: none; } .who b, .who .small { display: block; font-weight: 500; } .who .small { font-weight: 500; } .tile { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: rgb(255 255 255 / .16); transition: background-color .2s, color .2s; } li.on .tile { background: #dfe9da; color: var(--ink); }
   .c { display: grid; place-items: center; } .dot { position: relative; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.3px rgb(247 243 236 / .5); color: var(--ink); } .dot::after { content: ""; position: absolute; inset: -8px -4px; } .dot.ok { background: var(--accent); box-shadow: none; } .dot.idle { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); } .dot.part { background: linear-gradient(0deg, rgb(228 234 217 / .6) 50%, transparent 50%); } .dot.fut { opacity: .4; }
   .n { text-align: right; font-weight: 550; min-width: 42px; } .n.full { font-weight: 650; } .n.wide { min-width: 72px; font-weight: 500; color: var(--t2); }

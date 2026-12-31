@@ -41,6 +41,8 @@ export function preview(d: Data, day: Day, today: Day): Task[] {
 }
 export const tasksOn = (d: Data, day: Day, today: Day): Task[] => [...d.tasks.filter((t) => alive(t) && t.date === day), ...preview(d, day, today)].sort(byTime(d.settings));
 export const overdue = (d: Data, today: Day) => d.tasks.filter((t) => open(t) && ((t.date && t.date < today) || (t.deadline && t.deadline < today))).sort((a, b) => ((a.date ?? a.deadline)! < (b.date ?? b.deadline)! ? -1 : 1));
+/** Only for those who asked for it: what was left open moves to the new day. A repeating task has its own day already. */
+export const carry = (d: Data, today: Day): Partial<Data> | null => { const late = (t: Task) => open(t) && !t.seriesId && !!t.date && t.date < today; return d.tasks.some(late) ? { tasks: d.tasks.map((t) => (late(t) ? { ...t, date: today } : t)) } : null; };
 export const blueprint = (t: Task): Blueprint => ({ title: t.title, notes: t.notes, period: t.period, time: t.time, minutes: t.minutes, categoryId: t.categoryId, projectId: t.projectId, tags: t.tags, priority: t.priority, goalId: t.goalId, remind: t.remind, subs: t.subs.map((s) => s.title) });
 /** Makes a task repeat, starting with itself. */
 export function toSeries(t: Task, rule: Rule, from: Day): { series: Series; task: Task } { const series: Series = { id: uid(), rule, from, until: null, skips: [], base: blueprint(t), madeTo: null }; return { series: { ...series, madeTo: from }, task: { ...t, id: occurrenceId(series, from), date: from, seriesId: series.id } }; }

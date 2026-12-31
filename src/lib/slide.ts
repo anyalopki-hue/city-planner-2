@@ -22,8 +22,8 @@ export function draw(c: CanvasRenderingContext2D, s: Slide, h: number, k: number
   c.textBaseline = "alphabetic"; let y = Math.max(64, h * 0.12);
   show(0, () => { font(12, false, 600); c.fillStyle = DIM; c.letterSpacing = "1.7px"; c.fillText(s.kicker.toUpperCase(), X, y); c.letterSpacing = "0px"; });
   let size = s.big.length > 26 ? 34 : s.big.length > 12 ? 44 : 64; font(size, true); while (size > 26 && wrap(s.big, IN).some((l) => c.measureText(l).width > IN)) font(--size, true); const big = wrap(s.big, IN); y += size + 8;
-  show(0.08, () => { font(size, true); c.fillStyle = CREAM; big.forEach((l, i) => c.fillText(l, X, y + i * size * 1.08)); }); y += (big.length - 1) * size * 1.08 + (s.id === "open" ? 46 : 32);
-  const open = s.id === "open"; font(open ? 20 : 16, open, 550); const lines = wrap(s.line, IN); show(0.18, () => { font(open ? 20 : 16, open, 550); c.fillStyle = open ? MINT : DIM; lines.forEach((l, i) => c.fillText(l, X, y + i * (open ? 34 : 22))); }); y += lines.length * (open ? 34 : 22) + 18;
+  big.forEach((l, i) => show(0.08 + i * 0.07, () => { font(size, true); c.fillStyle = CREAM; c.fillText(l, X, y + i * size * 1.08); })); y += (big.length - 1) * size * 1.08 + (s.id === "open" ? 46 : 32);
+  const open = s.id === "open"; font(open ? 20 : 16, open, 550); const lines = wrap(s.line, IN); lines.forEach((l, i) => show(0.2 + i * (open ? 0.09 : 0.05), () => { font(open ? 20 : 16, open, 550); c.fillStyle = open ? MINT : DIM; c.fillText(l, X, y + i * (open ? 34 : 22)); })); y += lines.length * (open ? 34 : 22) + 18;
   const end = h - (s.foot ? 104 : 76), g = s.chart; if (g && end - y > 60) chart();
   if (s.foot) show(0.6, () => { font(14, false, 550); c.fillStyle = MINT; c.fillText(clip(s.foot!, IN), X, h - 74); });
   c.globalAlpha = 1; font(10.5, false, 600); c.fillStyle = "rgba(247,243,236,.55)"; c.letterSpacing = "2.4px"; c.fillText("PROJECT YOU", X, h - 32); c.letterSpacing = "0px"; c.textAlign = "right"; font(12, false, 550); c.fillText(page, W - X, h - 32); c.restore();

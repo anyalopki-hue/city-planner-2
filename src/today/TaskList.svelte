@@ -8,6 +8,7 @@
   import { PERIOD_NAME } from "../lib/words";
   import Icon from "../ui/Icon.svelte";
   import { flipMs, folding } from "../ui/motion";
+  import Num from "../ui/Num.svelte";
   import Panel from "../ui/Panel.svelte";
   import QuickAdd from "../ui/QuickAdd.svelte";
   import { between, type Drop, sortable } from "../ui/sortable";
@@ -22,12 +23,12 @@
 </script>
 
 <Panel class="tl">
-  <header><h2 class="serif">{t("Today")}</h2><span class="tn n">{done}/{all.length}</span><button class="orb" class:lit={editing} aria-pressed={editing} aria-label={t("Edit the list")} onclick={() => (editing = !editing)}><Icon name={editing ? "check" : "pencil"} size={16} stroke={2} /></button></header>
+  <header><h2 class="serif">{t("Today")}</h2><span class="tn n"><Num id="tasks/{store.today}" value={done} />/{all.length}</span><button class="orb" class:lit={editing} aria-pressed={editing} aria-label={t("Edit the list")} onclick={() => (editing = !editing)}><Icon name={editing ? "check" : "pencil"} size={16} stroke={2} /></button></header>
   <div use:sortable={{ ondrop: drop }}>
     {#each groups as g (g.p)}
       <section aria-label={t(PERIOD_NAME[g.p])}>
         <h3 class="cap"><span>{t(PERIOD_NAME[g.p])}</span>{#if g.p === now}<b>{t("Now")}</b>{/if}<i></i></h3>
-        <ul data-group={g.p}>{#each g.list as task (task.id)}<li data-id={task.id} animate:flip={flipMs()} out:folding><TaskRow {task} {editing} leaving={gone.has(task.id)} onfinish={(a, b) => gone.start(task, a, b)} /></li>{/each}</ul>
+        <ul data-group={g.p}>{#each g.list as task (task.id)}<li data-id={task.id} animate:flip={flipMs()} in:folding out:folding><TaskRow {task} {editing} leaving={gone.has(task.id)} onfinish={(a, b) => gone.start(task, a, b)} /></li>{/each}</ul>
       </section>{/each}
   </div>
   {#if !all.length}<p class="empty">{t("Nothing is planned yet. Write the first thing below.")}</p>{:else if done === all.length && !gone.size}<p class="empty">{t("Everything planned for today is done.")}</p>{/if}
@@ -37,6 +38,6 @@
 <style>
   :global(.panel.tl) { padding: 14px 22px 8px; } header { display: flex; align-items: center; gap: 14px; min-height: 42px; } h2 { flex: 1; font-size: 27px; } .n { font-weight: 550; font-size: 15px; } .lit { background: var(--accent); color: var(--ink); }
   section { margin-top: 8px; } section + section { margin-top: 12px; } h3 { display: flex; align-items: center; gap: 12px; height: 32px; font-size: 13.5px; } h3 i { flex: 1; height: 1px; background: var(--line); } h3 b { display: grid; place-items: center; min-width: 49px; height: 23px; padding: 0 11px; border-radius: 12px; background: var(--accent); color: var(--ink); font-size: 11.5px; font-weight: 600; letter-spacing: .06em; }
-  ul { min-height: 14px; } li + li { border-top: 1px solid var(--line); } .add { border-top: 1px solid var(--line); margin-top: 8px; } .empty { padding-left: 2px; }
+  :global(.view.first) section { animation: appear .35s backwards; animation-delay: 150ms; } :global(.view.first) section:nth-child(2) { animation-delay: 210ms; } :global(.view.first) section:nth-child(3) { animation-delay: 270ms; } ul { min-height: 14px; } li + li { border-top: 1px solid var(--line); } .add { border-top: 1px solid var(--line); margin-top: 8px; } .empty { padding-left: 2px; }
   @media (max-width: 760px) { :global(.panel.tl) { padding: 12px 16px 6px; } }
 </style>
