@@ -15,6 +15,8 @@
     const l = [...box.querySelectorAll<HTMLElement>("button:not(:disabled), input, textarea, select, a[href], [tabindex='0'], [contenteditable='true']")].filter((x) => x.offsetParent !== null), a = l[0], z = l.at(-1); if (!a || !z) return;
     if (e.shiftKey && (document.activeElement === a || document.activeElement === box)) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
   }
+  /** A pressed button can disappear with its step and take the focus along; the keys then still belong to the top panel. */
+  const lost = (e: KeyboardEvent) => { if (e.defaultPrevented || document.activeElement !== document.body || [...document.querySelectorAll("[role=dialog]")].at(-1) !== box) return; if (e.key === "Escape") { e.preventDefault(); onclose(); } else if (e.key === "Tab") { e.preventDefault(); box.focus({ preventScroll: true }); } };
   /** On a phone the sheet follows the finger down and closes past a third of the way. */
   let y0 = 0, at = 0, drag = $state(0), held = $state(false);
   const down = (e: TouchEvent) => { if (innerWidth > 760 || (body && body.scrollTop > 0 && body.contains(e.target as Node)) || (e.target as Element).closest("input,textarea,select,[data-drag],[contenteditable]")) return; y0 = e.touches[0]!.clientY; at = Date.now(); held = true; };
@@ -23,6 +25,7 @@
   $effect(() => { const n = box; n.addEventListener("touchmove", move, { passive: false }); return () => n.removeEventListener("touchmove", move); });
 </script>
 
+<svelte:window onkeydown={lost} />
 <div class="wrap" class:center>
   <button class="veil" tabindex="-1" aria-label={t("Close")} onclick={onclose} transition:veil></button>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->

@@ -184,7 +184,7 @@ class Store {
   /** Puts a backup in place of the planner that is open. Undo brings the old one back. Returns an error to show, or "". */
   async importText(text: string): Promise<string> {
     let raw: unknown; try { raw = JSON.parse(text); } catch { return t("This file is not a Project You backup."); }
-    try { const { data, dropped, files } = readBackup(raw); if (this.lock === "locked") return t("Open the journal with your passcode first."); if (this.mode !== "own") await this.start("own"); for (const id in files) { const f = files[id]!, bytes = fromBase64(f.base64), s = this.key ? await sealBytes(this.key, bytes) : null; await db.put("files", { [`own/${id}`]: s ? { type: f.type, data: s.data, iv: s.iv } : { type: f.type, data: bytes.buffer } }); } this.act(() => data, dropped ? t("Backup opened, {n} damaged entries left out", { n: dropped }) : t("Backup opened")); this.newDay(); return ""; }
+    try { const { data, dropped, files } = readBackup(raw); if (this.mode !== "own") await this.start("own"); if (this.lock === "locked") return t("Open the journal with your passcode first."); for (const id in files) { const f = files[id]!, bytes = fromBase64(f.base64), s = this.key ? await sealBytes(this.key, bytes) : null; await db.put("files", { [`own/${id}`]: s ? { type: f.type, data: s.data, iv: s.iv } : { type: f.type, data: bytes.buffer } }); } this.act(() => data, dropped ? t("Backup opened, {n} damaged entries left out", { n: dropped }) : t("Backup opened")); this.newDay(); return ""; }
     catch (e) { return e instanceof Unreadable ? t(e.message) : t("This file could not be read."); }
   }
   replace(data: Data, text: string) { this.act(() => data, text); this.newDay(); }
