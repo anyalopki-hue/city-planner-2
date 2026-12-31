@@ -34,7 +34,7 @@
 
 **Authentication → Sign In / Providers → Email**: включите **Confirm email**, минимальную длину пароля поставьте 8.
 
-**Authentication → Emails → SMTP Settings**: подключите свою почтовую службу. Встроенная отправка рассчитана на пробу: у неё жёсткий лимит, и письма посторонним адресам она может не доставлять.
+**Authentication → Emails → SMTP Settings**: подключите свою почтовую службу. Без этого зарегистрироваться сможете только вы: встроенная отправка доставляет письма лишь участникам команды проекта и не больше двух в час. Это работает и на бесплатном тарифе ([документация](https://supabase.com/docs/guides/auth/auth-smtp)).
 
 **Authentication → Emails → Templates**: замените ссылку в трёх письмах. Со стандартной ссылкой письмо надо открыть в том же браузере, где его запросили. С этой оно работает на любом устройстве.
 
@@ -48,14 +48,14 @@
 
 ## 5. Вход через Google (по желанию)
 
-1. В [Google Cloud Console](https://console.cloud.google.com/apis/credentials) создайте OAuth client ID типа **Web application**. В **Authorized redirect URIs** укажите `https://<код проекта>.supabase.co/auth/v1/callback`.
+1. В [Google Cloud Console](https://console.cloud.google.com/auth/clients) создайте OAuth client ID типа **Web application**. В **Authorized JavaScript origins** укажите `https://anyalopki-hue.github.io`, в **Authorized redirect URIs** укажите `https://<код проекта>.supabase.co/auth/v1/callback`.
 2. В Supabase откройте **Authentication → Sign In / Providers → Google** и вставьте Client ID и Client secret. Секрет хранится только там.
 
 Кнопка «Продолжить с Google» появится сама. Пересобирать приложение не нужно.
 
 ## 6. Ключи и сборка
 
-Возьмите в настройках проекта адрес (**Project URL**) и открытый ключ (**publishable** `sb_publishable_…` или старый **anon**).
+Возьмите адрес проекта (**Project URL**) и открытый ключ **publishable** (`sb_publishable_…`, **Settings → API Keys**). Старый ключ `anon` тоже подойдёт, но Supabase выводит его из употребления в начале 2027 года, поэтому лучше сразу взять новый.
 
 ```bash
 cp .env.example .env.local   # впишите VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY
