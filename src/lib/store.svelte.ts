@@ -48,6 +48,7 @@ class Store {
   week = $derived(weekDays(this.today, this.s.weekStart));
 
   private past: Step[] = []; private stepId = 0; private toastTimer = 0; private saveTimer = 0; private dirty = new Set<Key>(); private started = Date.now();
+  private saving: Promise<void> = Promise.resolve(); private changes = 0; private stale = false; private reading = false;
   private key: CryptoKey | null = null; private seal: Lock | null = null; private channel = "BroadcastChannel" in window ? new BroadcastChannel("planner2") : null;
 
   constructor() {
@@ -55,7 +56,7 @@ class Store {
     quiet.addEventListener("change", (e) => (this.systemCalm = e.matches));
     addEventListener("hashchange", () => { const p = parse(); this.screen = p.screen; this.focusId = p.id; });
     addEventListener("pagehide", () => this.flush()); document.addEventListener("visibilitychange", () => { if (document.hidden) this.flush(); else this.tick(); }); addEventListener("focus", () => this.tick()); addEventListener("pageshow", () => this.tick());
-    if (this.channel) this.channel.onmessage = (e: MessageEvent<{ mode: Mode }>) => { if (e.data.mode === this.mode) void this.open(this.mode, true); };
+    if (this.channel) this.channel.onmessage = (e: MessageEvent<{ mode: Mode }>) => { if (e.data.mode === this.mode) void this.refresh(); };
     const next = () => { this.tick(); setTimeout(next, 60_000 - (Date.now() % 60_000) + 30); }; setTimeout(next, 60_000 - (Date.now() % 60_000) + 30);
   }
   async boot() { const m = disk.get("mode"); if (m === "own" || m === "demo") await this.open(m); this.ready = true; }
@@ -71,37 +72,45 @@ class Store {
   private newDay() { const r = roll(this.data, this.today); if (r) this.put(r); if (this.s.rotate && !this.s.pinned && this.s.phrases.length > 1) { const l = this.s.phrases, n = Math.floor(Date.parse(this.today) / 86_400_000) % l.length; if (l[n]!.id !== this.s.phraseId) this.put({ settings: { ...this.s, phraseId: l[n]!.id } }); } }
 
   // ————— keeping —————
-  private async read(mode: Mode): Promise<Data | null> {
+  private async read(mode: Mode, first = true): Promise<Data | null> {
     const raw: Record<string, unknown> = {}; let any = false;
     try { for (const k of KEYS) { const v = await db.get(k === "journal" ? "kv" : "kv", `${mode}/${k}`); if (v !== undefined) { raw[k] = v; any = true; } } } catch { const f = disk.get(`${mode}/all`); if (f) try { Object.assign(raw, JSON.parse(f)); any = true; } catch { /* nothing readable */ } }
-    // What the last moment before closing left behind.
-    const left = disk.get(`${mode}/pending`); if (left) try { Object.assign(raw, JSON.parse(left)); any = true; void db.put("kv", Object.fromEntries(Object.entries(JSON.parse(left) as object).map(([k, v]) => [`${mode}/${k}`, v]))).then(() => disk.drop(`${mode}/pending`), () => {}); } catch { disk.drop(`${mode}/pending`); }
+    // What the last moment before closing left behind. Only a page that has just been opened takes it in: another open tab writes its own part itself.
+    const left = first ? disk.get(`${mode}/pending`) : null; if (left) { let rows: Record<string, unknown> | null = null; try { rows = JSON.parse(left); } catch { disk.drop(`${mode}/pending`); } if (rows) { Object.assign(raw, rows); any = true; if (disk.get(`${mode}/pending`) === left) try { await db.put("kv", Object.fromEntries(Object.entries(rows).map(([k, v]) => [`${mode}/${k}`, v]))); if (disk.get(`${mode}/pending`) === left) disk.drop(`${mode}/pending`); } catch { /* it stays for the next time */ } } }
     if (!any) return null; const sealed = raw.journal; this.seal = null;
     if (isObj(sealed) && typeof sealed.salt === "string") { this.seal = sealed as unknown as Lock; raw.journal = []; if (this.key) try { raw.journal = await unseal(this.key, this.seal); this.lock = "unlocked"; } catch { this.key = null; } if (!this.key) this.lock = "locked"; } else { this.lock = ""; this.key = null; }
     const { data, dropped } = normalize(raw); if (dropped && mode === "own") { this.trouble = t("{n} damaged entries were left out. A copy of the file is kept.", { n: dropped }); void db.put("copies", { [`damaged/${new Date().toISOString()}`]: raw }).catch(() => {}); } return data;
   }
-  private async open(mode: Mode, quietly = false) {
-    this.flush(); const d = await this.read(mode); if (!quietly) { this.past = []; this.toast = null; this.started = Date.now(); } this.mode = mode;
-    if (d) this.data = d; else { this.lock = ""; this.key = this.seal = null; this.data = mode === "demo" ? demoData() : this.fresh(); this.mark(KEYS); }
-    if (!quietly) { this.today = this.day = "2000-01-01"; } this.tick(); if (mode === "own") { this.newDay(); void this.copyDay(); }
+  private async open(mode: Mode) {
+    this.flush(); await this.saving; const d = await this.read(mode); this.past = []; this.toast = null; this.started = Date.now(); this.mode = mode;
+    if (d) this.data = d; else { this.lock = ""; this.key = this.seal = null; this.data = mode === "demo" ? demoData() : this.fresh(); this.mark(KEYS); await this.save(); }
+    this.today = this.day = "2000-01-01"; this.tick(); if (mode === "own") { this.newDay(); void this.copyDay(); }
+  }
+  /** Another tab has saved something. This tab first finishes its own writing, then reads; if it was changed meanwhile, it writes and reads once more. */
+  private async refresh() {
+    this.stale = true; if (this.reading) return; this.reading = true;
+    try { while (this.stale && this.mode) { this.stale = false; const mode = this.mode; await this.save(); const at = this.changes, d = await this.read(mode, false); if (this.mode !== mode) break; if (this.changes !== at) { this.stale = true; continue; } if (d) this.data = d; this.tick(); if (mode === "own") this.newDay(); } } finally { this.reading = false; }
   }
   /** A new planner starts with the habits of the chosen language: clock, currency and the first phrase. */
   private fresh(): Data { const d = emptyData(); if (lang() === "ru") d.settings = { ...d.settings, clock: "24", currency: "RUB", phrases: d.settings.phrases.map((p) => ({ ...p, text: t(p.text) })) }; return d; }
   private mark(keys: Key[]) { for (const k of keys) if (!(k === "journal" && this.lock === "locked")) this.dirty.add(k); clearTimeout(this.saveTimer); this.saveTimer = window.setTimeout(() => void this.save(), 180); }
-  private async rows(): Promise<Record<string, unknown>> { const out: Record<string, unknown> = {}; for (const k of this.dirty) out[k] = k === "journal" && this.key && this.seal ? (this.seal = await seal(this.key, this.seal.salt, this.data.journal)) : this.data[k]; return out; }
-  private async save() {
-    clearTimeout(this.saveTimer); this.saveTimer = 0; const mode = this.mode; if (!mode || !this.dirty.size) return; const keys = [...this.dirty], rows = await this.rows(); for (const k of keys) this.dirty.delete(k);
-    try { await db.put("kv", Object.fromEntries(Object.entries(rows).map(([k, v]) => [`${mode}/${k}`, v]))); disk.drop(`${mode}/pending`); this.keeps = true; this.channel?.postMessage({ mode }); }
+  private async rows(keys: Key[]): Promise<Record<string, unknown>> { const data = this.data, out: Record<string, unknown> = {}; for (const k of keys) out[k] = k === "journal" && this.key && this.seal ? (this.seal = await seal(this.key, this.seal.salt, data.journal)) : data[k]; return out; }
+  /** Writes follow one another, so an older state never lands on top of a newer one. */
+  private save(): Promise<void> { const mode = this.mode; return (this.saving = this.saving.then(() => this.write(mode))); }
+  private async write(mode: Mode | "") {
+    clearTimeout(this.saveTimer); this.saveTimer = 0; if (!mode || !this.dirty.size) return; const keys = [...this.dirty], left = disk.get(`${mode}/pending`); this.dirty.clear();
+    const rows = await this.rows(keys);
+    try { await db.put("kv", Object.fromEntries(Object.entries(rows).map(([k, v]) => [`${mode}/${k}`, v]))); if (disk.get(`${mode}/pending`) === left) disk.drop(`${mode}/pending`); this.keeps = true; this.channel?.postMessage({ mode }); }
     catch { this.keeps = disk.set(`${mode}/all`, JSON.stringify({ ...this.data, ...rows })); }
   }
   /** Closing the page gives no time to wait, so the unsaved part is also written at once to localStorage. A sealed journal never goes there in the open. */
-  flush() { if (!this.saveTimer || !this.mode) return; const rows: Record<string, unknown> = {}; for (const k of this.dirty) if (!(k === "journal" && this.key)) rows[k] = this.data[k]; if (Object.keys(rows).length) disk.set(`${this.mode}/pending`, JSON.stringify(rows)); void this.save(); }
+  flush() { if (!this.dirty.size || !this.mode) return; const rows: Record<string, unknown> = {}; for (const k of this.dirty) if (!(k === "journal" && this.key)) rows[k] = this.data[k]; if (Object.keys(rows).length) disk.set(`${this.mode}/pending`, JSON.stringify(rows)); void this.save(); }
   private async copyDay() { try { const k = `day/${this.today}`, have = (await db.keys("copies")).map(String).filter((x) => x.startsWith("day/")).sort(); if (have.includes(k)) return; await db.put("copies", { [k]: this.lock ? { ...this.data, journal: this.seal } : this.data }); if (have.length >= 7) await db.drop("copies", have.slice(0, have.length - 6)); } catch { /* copies are an extra */ } }
   copies = async () => { try { return (await db.keys("copies")).map(String).filter((k) => k.startsWith("day/")).sort().reverse(); } catch { return []; } };
   async restoreCopy(k: string) { const raw = await db.get<Record<string, unknown>>("copies", k); if (!raw) return; const { data } = normalize({ ...raw, journal: Array.isArray(raw.journal) ? raw.journal : this.data.journal }); this.act(() => data, t("Copy from {day} opened", { day: k.slice(4) })); }
 
   // ————— changing —————
-  private put(p: Patch) { this.data = { ...this.data, ...p }; this.mark(Object.keys(p) as Key[]); }
+  private put(p: Patch) { this.changes++; this.data = { ...this.data, ...p }; this.mark(Object.keys(p) as Key[]); }
   /** Every change goes through here: it is saved, and it can be taken back on its own. */
   act(fn: (d: Data) => Patch, text = "") {
     const before = this.data, p = fn(before), keys = (Object.keys(p) as Key[]).filter((k) => p[k] !== before[k]); if (!keys.length) return 0;
