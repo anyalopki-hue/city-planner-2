@@ -12,6 +12,7 @@
   import { overlays } from "../ui/overlay.svelte";
   import Seg from "../ui/Seg.svelte";
   import Sheet from "../ui/Sheet.svelte";
+  import { size } from "../ui/size";
   let { o, close }: { o: { span?: Kind; day?: string }; close: () => void } = $props();
   // svelte-ignore state_referenced_locally
   let span = $state<Kind>(o.span ?? "week"), day = $state(o.day ?? store.today), i = $state(0), w = $state(360), h = $state(600), busy = $state(false), canvas = $state<HTMLCanvasElement>(); const seen = new Set<string>();
@@ -34,7 +35,7 @@
   <Seg small label={t("Period")} value={span} options={[{ id: "day", name: t("Day") }, { id: "week", name: t("Week") }, { id: "month", name: t("Month") }, { id: "year", name: t("Year") }]} onchange={(v) => { span = v; }} />
   <div class="flex nav"><button class="orb bare" aria-label={t("Earlier")} onclick={() => (day = addDays(r[0], -1))}><Icon name="prev" size={17} stroke={2} /></button><span class="cap">{spanName(span, ...r, store.s)}</span><button class="orb bare" aria-label={t("Later")} disabled={r[1] >= store.today} onclick={() => { const x = shiftSpan(span, day, 1, store.s.weekStart); day = x > store.today ? store.today : x; }}><Icon name="next" size={17} stroke={2} /></button></div>
   <div class="bars" aria-hidden="true">{#each { length: n } as _, k}<i class:on={k <= i}></i>{/each}</div>
-  <div class="stage" class:busy bind:clientWidth={w} bind:clientHeight={h}>
+  <div class="stage" class:busy {@attach size((a, b) => { w = a; h = b; })}>
     {#if !last}{@const s = slides[i]!}<canvas bind:this={canvas} style:width="{w}px" style:height="{h}px" aria-hidden="true"></canvas><div class="tap" role="presentation" onpointerdown={down} onpointerup={up}></div><p class="sr" aria-live="polite">{s.kicker}. {s.big}. {s.line} {s.foot ?? ""} {s.chart?.kind === "list" ? s.chart.rows.map((x) => `${x.name} ${x.note}`).join(", ") : ""}</p>
     {:else}<div class="own"><p class="cap dim">{t("In your words")}</p><textarea class="serif" rows="5" placeholder={t(span === "day" ? "What stays from this day?" : "What do you take from this time, and what do you leave?")} aria-label={t("In your words")} value={rep?.text ?? ""} onblur={(e) => words(e.currentTarget.value.trim())}></textarea>
       <div class="next">{#if left.length && r[0] === store.today}<button class="btn" onclick={() => store.tomorrow(left.map((x) => x.id))}>{t("Move what is open to tomorrow")}</button>{/if}{#if span === "day" && r[0] <= store.today}<button class="btn" onclick={() => { close(); store.go("journal", r[0]); }}>{t("Write in the journal")}</button>{/if}{#if span !== "day"}<button class="btn" onclick={() => overlays.swap({ kind: "plan" })}>{t("Plan the week")}</button>{/if}</div></div>{/if}

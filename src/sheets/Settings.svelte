@@ -1,6 +1,5 @@
 <script lang="ts">
-  import { flip } from "svelte/animate";
-  import { flipMs } from "../ui/motion";
+  import { glide } from "../ui/motion";
   import { PALETTE, uid } from "../lib/doc";
   import { date, lang, LANGS, t } from "../lib/i18n.svelte";
   import { askToNotify } from "../lib/remind";
@@ -43,7 +42,7 @@
   async function remove() { busy = true; const bad = await cloud.deleteAccount(); busy = false; if (bad) msg = bad; else close(); }
   async function notify(v: boolean) { if (!v) return set({ notify: false }); if (await askToNotify()) set({ notify: true }); else msg = t("Notifications are not allowed in this browser"); }
 </script>
-<Sheet title={t("Settings")} width={560} onclose={close}>
+<Sheet title={t("Settings")} width={560} tall onclose={close}>
   <div class="tabs" role="tablist" aria-label={t("Settings")} use:shown>{#each TABS as [id, name, ic]}<button role="tab" class="tag" aria-selected={tab === id} class:on={tab === id} onclick={() => { tab = id!; msg = ""; sure = false; fresh = ""; }}><Icon name={ic!} size={15} />{t(name!)}</button>{/each}</div>
   <div class="stack page">
   {#if tab === "profile"}
@@ -68,7 +67,7 @@
     <div class="links"><button onclick={() => overlays.open({ kind: "phrases" })}><Icon name="quote" size={18} /><span class="grow">{t("Personal vision")}</span><Icon name="next" size={15} /></button><button onclick={() => overlays.open({ kind: "metrics" })}><Icon name="bars" size={18} /><span class="grow">{t("Numbers to show")}</span><Icon name="next" size={15} /></button></div>
   {:else if tab === "categories"}
     <p class="small dim">{t("One list for everything. A sphere appears on the Life Balance wheel; a habit group holds habits.")}</p>
-    <ul>{#each cats as c, i (c.id)}<li class:arch={c.archived} animate:flip={flipMs()}><label class="col" style:background={c.color} title={t("Colour")}><input type="color" class="sr" value={c.color} aria-label={t("Colour of {name}", { name: t(c.name) })} onchange={(e) => cat(c.id, { color: e.currentTarget.value })} /></label><input class="nm" value={t(c.name)} maxlength="40" aria-label={t("Name")} onchange={(e) => { const v = e.currentTarget.value.trim(); if (v && v !== t(c.name)) cat(c.id, { name: v }); else e.currentTarget.value = t(c.name); }} />
+    <ul>{#each cats as c, i (c.id)}<li class:arch={c.archived} animate:glide><label class="col" style:background={c.color} title={t("Colour")}><input type="color" class="sr" value={c.color} aria-label={t("Colour of {name}", { name: t(c.name) })} onchange={(e) => cat(c.id, { color: e.currentTarget.value })} /></label><input class="nm" value={t(c.name)} maxlength="40" aria-label={t("Name")} onchange={(e) => { const v = e.currentTarget.value.trim(); if (v && v !== t(c.name)) cat(c.id, { name: v }); else e.currentTarget.value = t(c.name); }} />
       <button class="tag" class:on={c.sphere} aria-pressed={c.sphere} onclick={() => cat(c.id, { sphere: !c.sphere })}>{t("Sphere")}</button><button class="tag" class:on={c.habits} aria-pressed={c.habits} onclick={() => cat(c.id, { habits: !c.habits })}>{t("Habits")}</button>
       <Menu label={t("More actions")} class="orb bare" items={[...(i ? [{ name: t("Move up"), icon: "up", run: () => order(i, -1) }] : []), ...(i < cats.length - 1 ? [{ name: t("Move down"), icon: "down", run: () => order(i, 1) }] : []), { name: c.archived ? t("Take out of the archive") : t("Move to the archive"), icon: "archive", run: () => cat(c.id, { archived: !c.archived }, c.archived ? "" : t("Moved to the archive")) }]}><Icon name="more" size={18} /></Menu></li>{/each}</ul>
     <form class="flex" onsubmit={addCat}><input class="inp" placeholder={t("New category")} aria-label={t("New category")} maxlength="40" bind:value={fresh} /><button class="btn main" disabled={!fresh.trim()}>{t("Add")}</button></form>

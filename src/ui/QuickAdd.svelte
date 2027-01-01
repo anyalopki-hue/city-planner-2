@@ -5,6 +5,7 @@
   import { store } from "../lib/store.svelte";
   import type { Task } from "../lib/types";
   import Icon from "./Icon.svelte";
+  import { folding } from "./motion";
   /** One line that becomes a task. What was read out of the words is shown before Enter saves it. */
   let { place = {}, label = t("Add a task"), focused = $bindable(false), onadd }: { place?: Partial<Task>; label?: string; focused?: boolean; onadd?: (id: string) => void } = $props();
   let text = $state(""), plain = $state(false), input: HTMLInputElement;
@@ -19,7 +20,7 @@
   <input bind:this={input} bind:value={text} aria-label={label} placeholder={label} maxlength="300" enterkeyhint="done" autocomplete="off" onfocus={() => (focused = true)} onblur={() => (focused = false)} onkeydown={(e) => { if (e.key === "Escape") { e.stopPropagation(); text = ""; input.blur(); } }} />
   {#if text.trim()}<button class="go press" aria-label={t("Add")}><Icon name="up" size={17} stroke={2.2} /></button>{/if}
 </form>
-{#if found}<div class="bits" aria-live="polite">{#each bits as b}<span class="bit"><Icon name={b.icon} size={14} />{b.name}</span>{/each}<button class="small dim" type="button" onclick={() => { plain = true; input.focus(); }}>{t("Keep as text")}</button></div>{/if}
+{#if found}<div class="bits" transition:folding aria-live="polite">{#each bits as b}<span class="bit"><Icon name={b.icon} size={14} />{b.name}</span>{/each}<button class="small dim" type="button" onclick={() => { plain = true; input.focus(); }}>{t("Keep as text")}</button></div>{/if}
 
 <style>
   .qa { display: flex; align-items: center; gap: 13px; min-height: 52px; } .plus { width: 22px; display: grid; place-items: center; color: var(--t2); } input { flex: 1; font-size: 16px; font-weight: 550; height: 46px; } input::placeholder { color: var(--t2); } .go { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--ink); position: relative; } .go::after { content: ""; position: absolute; inset: -6px; }

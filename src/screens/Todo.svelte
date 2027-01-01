@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { flip } from "svelte/animate";
   import { SvelteSet } from "svelte/reactivity";
   import { addDays, minutesOf, periodAt, timeOf, weekDays } from "../lib/dates";
   import { clock, count, date, monthYear, num, t, weekdayName } from "../lib/i18n.svelte";
@@ -13,7 +12,7 @@
   import Icon from "../ui/Icon.svelte";
   import Menu from "../ui/Menu.svelte";
   import Month from "../ui/Month.svelte";
-  import { flipMs, folding } from "../ui/motion";
+  import { glide, folding } from "../ui/motion";
   import { actions } from "../ui/context.svelte";
   import { taskDeeds } from "../ui/deeds";
   import Now from "../ui/Now.svelte";
@@ -74,16 +73,16 @@
         {#if tools}<div class="tools" transition:folding><input class="inp" type="search" placeholder={t("Search tasks")} aria-label={t("Search tasks")} bind:value={f.text} /><select class="inp" aria-label={t("Category")} bind:value={f.category}><option value="">{t("All categories")}</option>{#each cats as c}<option value={c.id}>{t(c.name)}</option>{/each}</select><select class="inp" aria-label={t("Project")} bind:value={f.project}><option value="">{t("All projects")}</option>{#each projects as p}<option value={p.id}>{p.name}</option>{/each}</select><select class="inp" aria-label={t("Tag")} bind:value={f.tag}><option value="">{t("All tags")}</option>{#each tags as x}<option value={x}>{x}</option>{/each}</select><select class="inp" aria-label={t("Order")} bind:value={f.sort}><option value="plan">{t("As planned")}</option><option value="priority">{t("By priority")}</option><option value="title">{t("By name")}</option><option value="created">{t("Newest first")}</option></select><button class="tag" class:on={f.priority} onclick={() => (f.priority = !f.priority)}><Icon name="flag" size={14} />{t("Important")}</button></div>{/if}
         {#if view === "trash" && !picked && counts.trash + bin.length}<button class="btn quiet sm warn empty-bin" onclick={() => store.scrap([...d.tasks.filter((x) => x.trashedAt), ...bin].map((x) => x.id))}>{t("Empty the Trash")}</button>{/if}
         {#if view === "overdue" && counts.overdue && !picked}<button class="btn sm" onclick={() => overlays.open({ kind: "unfinished" })}>{t("Go through them one by one")}</button>{/if}
-        <div use:sortable={{ ondrop: toDay, off: picking || view === "trash" || view === "completed" || f.sort !== "plan" }} class="lists">
+        {#key `${view}/${picked}/${f.project}`}<div use:sortable={{ ondrop: toDay, off: picking || view === "trash" || view === "completed" || f.sort !== "plan" }} class="lists">
           {#each binned && !list.length ? [] : groups as g (g.key)}{#if g.name}<h3 class="cap" class:now={g.key === store.today}>{g.name}</h3>{/if}
-            <ul data-group={g.key}>{#each g.list as x (x.id)}<li data-id={x.id} animate:flip={flipMs()} in:folding out:folding class:sel={sel.has(x.id)}>
+            <ul data-group={g.key}>{#each g.list as x (x.id)}<li data-id={x.id} animate:glide in:folding out:folding class:sel={sel.has(x.id)}>
               {#if picking}<button class="pickrow" role="checkbox" aria-checked={sel.has(x.id)} aria-label={x.title} onclick={() => pick(x.id)}></button>{/if}
               {#if view === "trash" && !picked && !f.text}<div class="gone"><span class="grow">{x.title}</span><button class="btn sm" onclick={() => store.restore([x.id])}>{t("Restore")}</button><button class="orb bare" aria-label={t("Delete for good")} onclick={() => store.erase([x.id])}><Icon name="x" size={17} /></button></div>
               {:else}<TaskRow task={x} compact leaving={gone.has(x.id)} showDate={!dated && !picked && view !== "today" && view !== "tomorrow"} onfinish={(a, b) => finish(x, a, b)} />{/if}</li>{/each}</ul>{/each}
         </div>
         {#if binned && bin.length}<ul>{#each bin as x (x.id)}<li out:folding><div class="gone"><span class="grow">{x.kind === "entry" && !x.name ? date(x.day!, store.s, true) : x.name} <small class="dim">{t({ habit: "Habit", goal: "Goal", entry: "Entry" }[x.kind])}</small></span><button class="btn sm" onclick={() => store.bring(x.id)}>{t("Restore")}</button><button class="orb bare" aria-label={t("Delete for good")} onclick={() => store.scrap([x.id])}><Icon name="x" size={17} /></button></div></li>{/each}</ul>{/if}
         {#if !dated && list.length > shown}<button class="btn quiet" onclick={() => (shown += 100)}>{t("Show more")}</button>{/if}
-        {#if !list.length && !(binned && bin.length)}<p class="empty">{busy ? t("Nothing matches. Try fewer filters.") : t({ inbox: "The inbox is empty. Thoughts without a date land here.", today: "Nothing left for today.", tomorrow: "Tomorrow is free so far.", upcoming: "Nothing is planned for the next 30 days.", week: "Nothing left this week.", month: "Nothing left this month.", anytime: "Tasks without a date will wait here.", someday: "A place for things you may want to do one day.", overdue: "Nothing is overdue.", completed: "Finished tasks will be listed here.", trash: "The Trash is empty." }[view])}</p>{/if}
+        {#if !list.length && !(binned && bin.length)}<p class="empty" in:folding>{busy ? t("Nothing matches. Try fewer filters.") : t({ inbox: "The inbox is empty. Thoughts without a date land here.", today: "Nothing left for today.", tomorrow: "Tomorrow is free so far.", upcoming: "Nothing is planned for the next 30 days.", week: "Nothing left this week.", month: "Nothing left this month.", anytime: "Tasks without a date will wait here.", someday: "A place for things you may want to do one day.", overdue: "Nothing is overdue.", completed: "Finished tasks will be listed here.", trash: "The Trash is empty." }[view])}</p>{/if}{/key}
         {#if view !== "trash" && view !== "completed" && view !== "overdue"}<div class="add"><QuickAdd {place} /></div>{/if}
       </Panel>
       <aside><Panel class="cal"><div use:sortable={{ ondrop: () => {} }}><Month bind:cursor>{#snippet cell(x: Day, inside: boolean)}{@const n = tasksOn(d, x, store.today)}<button class="cday" class:out={!inside} class:now={x === store.today} class:sel={picked === x} aria-label="{date(x, store.s)}: {count(n.length, 'task')}" onclick={() => (picked = picked === x ? "" : x)}><span class="tn">{+x.slice(8)}</span><i>{#each n.slice(0, 3) as k}<b class:done={k.doneOn}></b>{/each}</i></button>{/snippet}</Month></div></Panel></aside>

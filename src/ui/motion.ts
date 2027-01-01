@@ -34,8 +34,37 @@ export function drawer(n: HTMLElement, o: Way = {}) {
   };
 }
 export const veil = (_?: Element): TransitionConfig => ({ duration: ms(240), css: (t) => `opacity:${t}` });
-export const folding = (n: Element, o: { duration?: number } = {}): TransitionConfig => { const h = (n as HTMLElement).offsetHeight, s = getComputedStyle(n), pt = parseFloat(s.paddingTop), pb = parseFloat(s.paddingBottom), mt = parseFloat(s.marginTop), mb = parseFloat(s.marginBottom); return { duration: moves() ? (o.duration ?? TIME.fold) : 1, easing: cubicOut, css: (t) => `overflow:hidden;opacity:${t};height:${t * h}px;min-height:0;padding-top:${t * pt}px;padding-bottom:${t * pb}px;margin-top:${t * mt}px;margin-bottom:${t * mb}px` }; };
-export const flipMs = () => ({ duration: moves() ? TIME.flip : 1, easing: cubicOut });
+/** Rows on their way in, with the room they will take: until they have unfolded, the rows below have not moved. */
+const coming = new Map<Element, number>();
+export const folding = (n: Element, o: { duration?: number } = {}, { direction = "in" }: { direction?: string } = {}): TransitionConfig => {
+  const h = (n as HTMLElement).offsetHeight, s = getComputedStyle(n), pt = parseFloat(s.paddingTop), pb = parseFloat(s.paddingBottom), mb = parseFloat(s.marginBottom);
+  // In a column with gaps the gap has to go with the element, or it is left over as a jump at the end.
+  const p = n.parentElement ? getComputedStyle(n.parentElement) : null, gap = p && (p.display === "grid" || (p.display === "flex" && p.flexDirection === "column")) ? parseFloat(p.rowGap) || 0 : 0, mt = parseFloat(s.marginTop) + gap;
+  // Side by side with others its height is not the height of the row: there it goes at once and the rest glides.
+  if (p?.display === "grid" && p.gridTemplateColumns.split(" ").length > 1) return { duration: 0 };
+  if (direction !== "out") { coming.set(n, h + mt + mb); requestAnimationFrame(() => coming.delete(n)); }
+  return { duration: moves() ? (o.duration ?? TIME.fold) : 1, easing: cubicOut, css: (t) => `overflow:hidden;opacity:${t};height:${t * h}px;min-height:0;padding-top:${t * pt}px;padding-bottom:${t * pb}px;margin-top:${t * mt - gap}px;margin-bottom:${t * mb}px` };
+};
+/** A row that changed its place glides there. What only makes room for another row, or closes up after it, already moves with the folding. */
+export function glide(n: Element, { from, to }: { from: DOMRect; to: DOMRect }): TransitionConfig {
+  const x = from.left - to.left; let y = from.top - to.top; for (const [k, h] of coming) if (k.parentNode === n.parentNode && k.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING) y += h;
+  return Math.abs(x) + Math.abs(y) < 2 ? { duration: 0 } : { duration: moves() ? TIME.flip : 1, easing: cubicOut, css: (_, u) => `transform:translate(${u * x}px,${u * y}px)` };
+}
+/** What gets more or less to show grows and shrinks to its new height. The height follows the content, so the content is watched and not the box. */
+export function growing(n: HTMLElement, free: () => boolean = () => true): () => void {
+  const high = () => parseFloat(getComputedStyle(n).height); let shown = -1, goal = 0, run: Animation | null = null, top = 0; const pane = n.parentElement?.closest<HTMLElement>(".scroll") ?? null, keep = () => (top = pane!.scrollTop);
+  const look = () => {
+    if (!free() || shown < 0) return;
+    const was = run, at = run?.currentTime ?? 0; run?.cancel(); const h = high(); if (run && Math.abs(h - goal) < 1) { run.play(); run.currentTime = at; return; }
+    run = null; goal = h; if (!moves() || Math.abs(h - shown) < 3) return;
+    const a = (run = n.animate([{ height: `${shown}px`, overflow: "clip" }, { height: `${h}px`, overflow: "clip" }], { duration: TIME.fold, easing: "cubic-bezier(.22, .8, .3, 1)" })); a.onfinish = () => { if (run === a) run = null; };
+    // The first picture of new content can take long. The movement waits for it, or it would be half over before it is seen.
+    if (!was) { a.pause(); requestAnimationFrame(() => requestAnimationFrame(() => { if (run === a) a.play(); })); }
+    if (pane) pane.scrollTop = top;
+  };
+  const size = new ResizeObserver(() => { if (free()) shown = high(); }), inside = new MutationObserver(look), self = new MutationObserver(look); size.observe(n); inside.observe(n, { childList: true, subtree: true, characterData: true }); self.observe(n, { attributes: true, attributeFilter: ["class"] }); n.addEventListener("input", look); pane?.addEventListener("scroll", keep, { passive: true });
+  return () => { size.disconnect(); inside.disconnect(); self.disconnect(); n.removeEventListener("input", look); pane?.removeEventListener("scroll", keep); run?.cancel(); };
+}
 
 /** Sections follow the order of the navigation: a later one comes from below (from the right on a phone), an earlier one from above. */
 export const travel = { by: 1 };

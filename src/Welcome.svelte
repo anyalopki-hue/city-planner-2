@@ -9,6 +9,7 @@
   import { overlays } from "./ui/overlay.svelte";
   import Panel from "./ui/Panel.svelte";
   import Words from "./ui/Words.svelte";
+  import { size } from "./ui/size";
   let own = $state(false), error = $state(""), file = $state<HTMLInputElement>(), soon = $state(false), name = $state(""), email = $state(""), pass = $state(""), seen = $state(false), by = $state(1); const old = hasLegacy();
   $effect(() => { void store.hasOwn().then((v) => (own = v)); overlays.clear(); });
   /** The panel grows and shrinks with its step instead of jumping. */
@@ -27,7 +28,7 @@
 
 <main>
   <Panel class="welcome">
-    <div class="clipper" style:height={high ? `${high}px` : ""}><div bind:clientHeight={high} class="steps">
+    <div class="clipper" style:height={high ? `${high}px` : ""}><div {@attach size((_, h) => (high = h))} class="steps">
       {#key cloud.step}<div class="step" in:step={{ by }}>
         {#if cloud.step && cloud.step !== "opening" && cloud.step !== "newpass"}<button class="back press" onclick={() => go(cloud.step === "forgot" ? "signin" : cloud.step === "signin" || cloud.step === "signup" ? (own ? "" : "choose") : "")}><Icon name="prev" size={16} stroke={2} />{t("Back")}</button>{:else}<p class="brand">Project You</p>{/if}
         {#if cloud.step === ""}

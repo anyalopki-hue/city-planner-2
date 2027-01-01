@@ -26,7 +26,7 @@
   });
   $effect(() => { void q; at = 0; }); const move = (n: number) => { at = (at + n + hits.length) % hits.length; requestAnimationFrame(() => list.querySelector(".on")?.scrollIntoView({ block: "nearest" })); };
 </script>
-<Sheet title={t("Search and commands")} center width={600} bare onclose={close}>
+<Sheet title={t("Search and commands")} center width={600} bare still onclose={close}>
   <div class="find"><Icon name="search" size={20} /><input data-focus role="combobox" aria-expanded="true" aria-controls="hits" aria-activedescendant="hit-{at}" aria-label={t("Search and commands")} placeholder={t("Search, or write a task: call Leo tomorrow at 10")} autocomplete="off" enterkeyhint="go" bind:value={text} onkeydown={(e) => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); move(e.key === "ArrowDown" ? 1 : -1); } if (e.key === "Enter") { e.preventDefault(); hits[at]?.run(); } }} /></div>
   <ul class="scroll" id="hits" role="listbox" bind:this={list}>{#each hits as h, i (h.id)}{#if h.group !== hits[i - 1]?.group}<li class="cap gr" role="presentation">{h.group}</li>{/if}<li role="option" aria-selected={i === at} id="hit-{i}"><button tabindex="-1" class:on={i === at} onpointermove={() => (at = i)} onclick={h.run}><Icon name={h.icon} size={18} /><span class="grow clip">{h.name}</span>{#if h.note}<span class="small dim">{h.note}</span>{/if}</button></li>{/each}</ul>
 </Sheet>

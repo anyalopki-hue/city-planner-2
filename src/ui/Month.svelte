@@ -7,6 +7,7 @@
   import Icon from "./Icon.svelte";
   import Now from "./Now.svelte";
   import { step } from "./motion";
+  import { size } from "./size";
   /** One month with room for something in every day. */
   let { cursor = $bindable(), cell, extra, limit = "", title = true }: { cursor: Day; cell: Snippet<[Day, boolean]>; extra?: Snippet; limit?: Day; title?: boolean } = $props();
   const away = $derived(cursor.slice(0, 7) !== store.today.slice(0, 7));
@@ -18,6 +19,6 @@
 <div class="month">
   {#if title}<div class="nav"><button class="orb bare" aria-label={t("Previous month")} onclick={() => (cursor = addMonths(monthStart(cursor), -1))}><Icon name="prev" size={18} stroke={2} /></button><button class="serif ttl press" title={away ? t("Back to today") : undefined} onclick={() => (cursor = store.today)}>{monthYear(cursor)}{#if away}<Now />{/if}</button><button class="orb bare" aria-label={t("Next month")} disabled={!!limit && addMonths(monthStart(cursor), 1) > limit} onclick={() => (cursor = addMonths(monthStart(cursor), 1))}><Icon name="next" size={18} stroke={2} /></button>{@render extra?.()}</div>{/if}
   <div class="grid heads">{#each days.slice(0, 7) as d}<span>{weekdayName(d)}</span>{/each}</div>
-  <div class="fit" style:height={high ? `${high}px` : ""}><div bind:clientHeight={high}>{#key cursor.slice(0, 7)}<div class="grid days" in:step={{ by }}>{#each days as d (d)}{@render cell(d, d.slice(0, 7) === cursor.slice(0, 7))}{/each}</div>{/key}</div></div>
+  <div class="fit" style:height={high ? `${high}px` : ""}><div {@attach size((_, h) => (high = h))}>{#key cursor.slice(0, 7)}<div class="grid days" in:step={{ by }}>{#each days as d (d)}{@render cell(d, d.slice(0, 7) === cursor.slice(0, 7))}{/each}</div>{/key}</div></div>
 </div>
 <style>.fit { transition: height .28s var(--ease); } .nav { display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 8px; } .ttl { font-size: 19px; min-height: 36px; padding: 0 10px; } .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .heads { font-size: 11.5px; font-weight: 550; color: var(--t2); text-align: center; margin-bottom: 6px; }</style>

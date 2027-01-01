@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { flip } from "svelte/animate";
   import { periodAt } from "../lib/dates";
   import { t } from "../lib/i18n.svelte";
   import { store } from "../lib/store.svelte";
@@ -7,7 +6,7 @@
   import { type Period, PERIODS, type Task } from "../lib/types";
   import { PERIOD_NAME } from "../lib/words";
   import Icon from "../ui/Icon.svelte";
-  import { flipMs, folding } from "../ui/motion";
+  import { glide, folding } from "../ui/motion";
   import Num from "../ui/Num.svelte";
   import Panel from "../ui/Panel.svelte";
   import QuickAdd from "../ui/QuickAdd.svelte";
@@ -28,10 +27,10 @@
     {#each groups as g (g.p)}
       <section aria-label={t(PERIOD_NAME[g.p])}>
         <h3 class="cap"><span>{t(PERIOD_NAME[g.p])}</span>{#if g.p === now}<b>{t("Now")}</b>{/if}<i></i></h3>
-        <ul data-group={g.p}>{#each g.list as task (task.id)}<li data-id={task.id} animate:flip={flipMs()} in:folding out:folding><TaskRow {task} {editing} leaving={gone.has(task.id)} onfinish={(a, b) => gone.start(task, a, b)} /></li>{/each}</ul>
+        <ul data-group={g.p}>{#each g.list as task (task.id)}<li data-id={task.id} animate:glide in:folding out:folding><TaskRow {task} {editing} leaving={gone.has(task.id)} onfinish={(a, b) => gone.start(task, a, b)} /></li>{/each}</ul>
       </section>{/each}
   </div>
-  {#if !all.length}<p class="empty">{t("Nothing is planned yet. Write the first thing below.")}</p>{:else if done === all.length && !gone.size}<p class="empty">{t("Everything planned for today is done.")}</p>{/if}
+  {#if !all.length}<p class="empty" in:folding>{t("Nothing is planned yet. Write the first thing below.")}</p>{:else if done === all.length && !gone.size}<p class="empty" in:folding>{t("Everything planned for today is done.")}</p>{/if}
   <div class="add"><QuickAdd {place} /></div>
 </Panel>
 

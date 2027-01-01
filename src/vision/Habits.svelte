@@ -8,6 +8,7 @@
   import Panel from "../ui/Panel.svelte";
   import { hint } from "../ui/Tip.svelte";
   import WeekHead from "../ui/WeekHead.svelte";
+  import { size } from "../ui/size";
   let offset = $state(0), off = $state<string[]>([]), w = $state(260), h = $state(116);
   const days = $derived(weekDays(addDays(store.today, offset * 7), store.s.weekStart)), all = $derived(habitLines(store.data, days, store.today)), lines = $derived(all.filter((l) => !off.includes(l.id)));
   const top = $derived(Math.max(1, ...all.map((l) => habitsOf(store.data).filter((x) => x.categoryId === l.id && !x.archivedOn).length)));
@@ -19,7 +20,7 @@
 <Panel class="a-habits hw">
   <WeekHead title={t("Habits this week")} past={t("Habits")} {offset} onshift={(n) => (offset = n)} />
   {#if all.length}
-    <div class="plot"><div class="area" bind:clientWidth={w} bind:clientHeight={h}>
+    <div class="plot"><div class="area" {@attach size((a, b) => { w = a; h = b; })}>
       <svg viewBox="0 0 {w} {h}" width={w} height={h} aria-hidden="true">
         <defs>{#each all as l (l.id)}<linearGradient id="hw-{l.id}" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color={l.color} stop-opacity=".4" /><stop offset="1" stop-color={l.color} stop-opacity=".02" /></linearGradient>{/each}</defs>
         <g class="grid"><path d="M1 1.5H{w}" /><path d="M1 {h / 2}H{w}" /><path class="base" d="M1 1.5V{h - 1.5}H{w}" /></g>

@@ -21,6 +21,7 @@
   const low = (s: string) => s.trim().toLowerCase(), name = (f: Found) => (f.kind === "habit" ? f.habit.name : f.kind === "goal" ? f.goal.title : f.task.title);
   const there = $derived({ habit: new Set(habitsOf(store.data).filter((h) => !h.archivedOn).map((h) => low(h.name))), goal: new Set(store.data.goals.filter((g) => goalAlive(g)).map((g) => low(g.title))), task: new Set(store.data.tasks.filter((x) => !x.trashedAt && !x.doneOn).map((x) => low(x.title))) }), have = (f: Found) => there[f.kind].has(low(name(f)));
   const on = (f: Found) => turned[f.key] ?? (f.sure && !have(f)), chosen = $derived(list.filter(on));
+  /* With a list in it the sheet keeps one height on a phone, so the field being typed in stays where it is. */ let filled = false; const tall = $derived((filled ||= list.length > 0));
   function about(f: Found): string {
     const when = (d: string) => (d === store.today ? t("Today") : date(d, store.s, yearOf(d) !== yearOf(store.today)));
     if (f.kind === "habit") { const h = f.habit, p = h.plans[0]!; return [t("Habit"), planName(p), h.type === "duration" ? duration(p.target) : h.type === "avoid" || h.type === "check" ? "" : h.type === "money" ? money(p.target, store.s.currency) : `${num(p.target)} ${h.unit ? unitWord(p.target, h.unit) : "×"}`, h.time ? clock(h.time, store.s) : ""].filter(Boolean).join(" · "); }
@@ -31,13 +32,13 @@
   function add(e?: Event) { e?.preventDefault(); if (!chosen.length || done) return; done = true; store.fill($state.snapshot(chosen) as Found[]); close(); }
   guard(() => [text], () => chosen.length > 0, () => add());
 </script>
-<Sheet title={t("In your own words")} onclose={close}>
+<Sheet title={t("In your own words")} {tall} onclose={close}>
   <form id="fill-form" onsubmit={add}>
     <textarea class="inp" rows="5" data-focus="new" maxlength="6000" aria-label={t("Your habits, goals and tasks")} placeholder={t("Every day I read 20 minutes and drink water. Gym three times a week. Save 5,000 by the end of the year. Call the bank tomorrow.")} bind:value={text}></textarea>
     <p class="small dim note">{t("Write it as it comes, or dictate it with the microphone on your keyboard. The text is read here in the browser and is not sent or kept.")}</p>
     <div class="ideas">{#each IDEAS as x}<button type="button" class="tag" class:on={has(t(x))} aria-pressed={has(t(x))} onclick={() => idea(t(x))}>{t(x)}</button>{/each}</div>
     {#if list.length}<h3 class="cap">{t("This is how I understood it")}</h3>
-      <ul>{#each list as f (f.key)}<li class:no={!on(f)} out:folding><Check on={on(f)} round={f.kind === "habit"} size={20} label={name(f)} onclick={(e) => { e.preventDefault(); turned = { ...turned, [f.key]: !on(f) }; }} /><Icon name={f.kind === "habit" ? f.habit.icon : NAMES[f.kind][1]} size={19} /><span class="grow"><b>{name(f)}</b><span class="small dim">{have(f) ? t("Already in your planner") : about(f)}</span></span><Menu label={t("Change what it is")} class="orb bare" items={(["habit", "goal", "task"] as const).map((k) => ({ name: t(NAMES[k][0]), icon: NAMES[k][1], on: f.kind === k, run: () => { kinds = { ...kinds, [f.key]: k }; } }))}><Icon name="more" size={18} /></Menu></li>{/each}</ul>
+      <ul>{#each list as f, i (i)}<li class:no={!on(f)} in:folding out:folding><Check on={on(f)} round={f.kind === "habit"} size={20} label={name(f)} onclick={(e) => { e.preventDefault(); turned = { ...turned, [f.key]: !on(f) }; }} /><Icon name={f.kind === "habit" ? f.habit.icon : NAMES[f.kind][1]} size={19} /><span class="grow"><b>{name(f)}</b><span class="small dim">{have(f) ? t("Already in your planner") : about(f)}</span></span><Menu label={t("Change what it is")} class="orb bare" items={(["habit", "goal", "task"] as const).map((k) => ({ name: t(NAMES[k][0]), icon: NAMES[k][1], on: f.kind === k, run: () => { kinds = { ...kinds, [f.key]: k }; } }))}><Icon name="more" size={18} /></Menu></li>{/each}</ul>
     {:else if text.trim().length > 3}<p class="empty">{t("Nothing clear yet. Name what you do and how often, for example: run twice a week.")}</p>{/if}
   </form>
   {#snippet foot()}<span class="grow"></span><button type="button" class="btn quiet" onclick={close}>{t("Cancel")}</button><button class="btn main" form="fill-form" disabled={!chosen.length}>{chosen.length ? t("Add {n}", { n: chosen.length }) : t("Add")}</button>{/snippet}

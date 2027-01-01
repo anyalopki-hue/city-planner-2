@@ -8,7 +8,7 @@
   import Create from "../ui/Create.svelte";
   import Heat from "../ui/Heat.svelte";
   import Icon from "../ui/Icon.svelte";
-  import { unfold } from "../ui/motion";
+  import { folding, growing, phone, unfold } from "../ui/motion";
   import { actions } from "../ui/context.svelte";
   import { habitDeeds } from "../ui/deeds";
   import { taps } from "../ui/names";
@@ -24,6 +24,7 @@
   const d = $derived(store.data), list = $derived(old ? habitsOf(d).filter((h) => h.archivedOn || (h.end && h.end < store.today)) : active(d, store.today)), gone = $derived(habitsOf(d).length - active(d, store.today).length);
   const open = $derived(habitsOf(d).find((h) => h.id === store.focusId) ?? (wide() ? list[0] : undefined));
   const groups = $derived(d.categories.slice().sort((a, b) => a.sort - b.sort).map((c) => ({ c, list: list.filter((h) => h.categoryId === c.id) })).filter((g) => g.list.length));
+  /* On a phone the rows change their height too; there the whole view changes at once instead of moving up and then down. */ const steady = (n: HTMLElement) => growing(n, () => !phone());
   const week = $derived(weekDays(cursor, store.s.weekStart)), span = $derived(spanOf(view, cursor, store.s.weekStart)), head = $derived(view === "week" ? `${date(week[0]!, store.s)} – ${date(week[6]!, store.s)}` : view === "month" ? monthYear(cursor) : cursor.slice(0, 4));
   $effect(() => store.keepView("habits", { view }));
   const move = (n: number) => { cursor = view === "week" ? addDays(cursor, n * 7) : addMonths(monthStart(cursor), n * (view === "month" ? 1 : 12)); if (cursor > store.today) cursor = store.today; };
@@ -41,12 +42,12 @@
     <Panel class="hl">
       <div class="bar"><div class="flex"><button class="orb bare" aria-label={t("Earlier")} onclick={() => move(-1)}><Icon name="prev" size={18} stroke={2} /></button><button class="cap press" title={span[1] < store.today ? t("Back to today") : undefined} onclick={() => (cursor = store.today)}>{head}{#if span[1] < store.today}<Now />{/if}</button><button class="orb bare" aria-label={t("Later")} disabled={span[1] >= store.today} onclick={() => move(1)}><Icon name="next" size={18} stroke={2} /></button></div>
         <dl><div><dt>{t("Kept")}</dt><dd class="serif">{sum === null ? "–" : sum + "%"}</dd></div>{#if runs[0]?.s.current}<div class="lg"><dt>{t("Longest run now")}</dt><dd class="serif">{count(runs[0].s.current, "day")}</dd></div>{/if}{#if best}<div><dt>{t("Best run")}</dt><dd class="serif">{count(best, "day")}</dd></div>{/if}</dl></div>
-      {#if view === "year" && !old}<div class="yr"><Heat year={+cursor.slice(0, 4)} value={share} onpick={(x) => { cursor = x; view = "week"; }} /><p class="small dim">{t("Each square is a day: the lighter it is, the more habits were kept. Empty frames had nothing planned.")}</p></div>{/if}
-      {#if view === "week" && list.length}<div class="cols" aria-hidden="true"><span></span>{#each week as x}<span class:now={x === store.today}><b>{weekdayName(x)}</b><i class="tn">{+x.slice(8)}</i></span>{/each}<span></span></div>{/if}
+      <div class="lay" {@attach steady}>{#if view === "year" && !old}<div class="yr"><Heat year={+cursor.slice(0, 4)} value={share} onpick={(x) => { cursor = x; view = "week"; }} /><p class="small dim">{t("Each square is a day: the lighter it is, the more habits were kept. Empty frames had nothing planned.")}</p></div>{/if}
+      {#if view === "week" && list.length}<div class="cols" aria-hidden="true"><span></span>{#each week as x}<span class:now={x === store.today}><b>{weekdayName(x)}</b><i class="tn">{+x.slice(8)}</i></span>{/each}<span></span></div>{/if}</div>
       {#each groups as g (g.c.id)}
         <h2 class="serif">{t(g.c.name)}</h2>
         <ul>{#each g.list as h (h.id)}{@const w = weekTally(d.entries, h, week[0]!, d.offDays)}{@const s = streaks(d, h, store.today, store.s.weekStart)}{@const r = rate(d, h, span[0], span[1], store.today)}
-          <li class={view} class:on={open?.id === h.id} use:actions={() => habitDeeds(h, { rename: () => (naming = h.id) })}>
+          <li class={view} class:on={open?.id === h.id} in:folding out:folding use:actions={() => habitDeeds(h, { rename: () => (naming = h.id) })}>
             {#if naming === h.id}<div class="who"><span class="tile"><Icon name={h.icon} size={19} stroke={1.8} /></span><span class="grow"><b><Rename value={h.name} onsave={(name) => store.editHabit(h.id, { name })} onclose={() => (naming = "")} /></b><span class="small dim clip">{planName(planOn(h, store.today))}</span></span></div>
             {:else}<button class="who" onclick={(e) => tap.click(e, () => store.go("habits", h.id))} ondblclick={(e) => tap.double(e, () => (naming = h.id))}><span class="tile"><Icon name={h.icon} size={19} stroke={1.8} /></span><span class="grow"><b class="clip" data-name>{h.name}</b><span class="small dim fit"><span class="clip">{planName(planOn(h, store.today))}</span>{#if s.current > 1}<span class="tn">&nbsp;·&nbsp;{s.current} {word(s.current, s.unit)} {t("in a row")}</span>{/if}</span></span></button>{/if}
             {#if view === "week"}{#each week as x (x)}{@const ok = doneOn(d.entries, h, x)}{@const plan = plannedOn(h, x, d.offDays)}{@const part = !ok && amountOn(d.entries, h, x) > 0}<span class="c"><button class="dot press" class:ok class:part class:idle={!plan && !ok} class:fut={x > store.today} disabled={x > store.today || x < h.start} aria-pressed={ok} aria-label="{h.name}, {weekdayName(x, 'long')}" use:hint={part ? `${num(amountOn(d.entries, h, x))} / ${num(planOn(h, x).target)}` : ""} onclick={() => mark(h, x)}>{#if ok}<Icon name="check" size={15} stroke={2.8} />{/if}</button></span>{/each}<span class="n tn" class:full={met(w)}>{w.done}/{w.goal}</span>
@@ -62,7 +63,8 @@
 </main>
 
 <style>
-  .body { display: grid; gap: 16px; align-items: start; } .split .body { grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); }
+  .lay { display: flow-root; }
+  .body { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr); } .split .body { grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); }
   .habits :global(.hl) { padding: 16px 24px 12px; } .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; } .bar .flex { gap: 2px; margin-left: -10px; } .bar .cap { min-height: 36px; padding: 0 4px; white-space: nowrap; } dl { display: flex; gap: 26px; } dt { font-size: 12px; font-weight: 550; color: var(--t2); } dd { margin: 0; font-size: 20px; white-space: nowrap; } .split .lg { display: none; }
   .cols, li.week { display: grid; grid-template-columns: minmax(150px, 1fr) repeat(7, minmax(32px, var(--day, 45px))) 46px; align-items: center; } .cols { margin-top: 12px; font-size: 12px; text-align: center; color: var(--t2); } .cols b { display: block; font-weight: 550; } .cols i { font-style: normal; font-weight: 550; } .cols .now { color: #fff; }
   h2 { font-size: 20px; margin: 14px 0 2px; } li { min-height: 58px; } li + li { border-top: 1px solid var(--line-soft); } li.month, li.year { display: flex; align-items: center; gap: 14px; } .who { display: flex; align-items: center; gap: 13px; min-width: 0; min-height: 52px; border-radius: 12px; padding-right: 8px; } li.month .who { width: 190px; flex: none; } li.year .who { width: 250px; flex: none; } .who b, .who .small { display: block; font-weight: 500; } .who .small { font-weight: 500; } .who .fit { display: flex; flex-wrap: wrap; height: 1.35em; overflow: hidden; } .fit .clip { max-width: 100%; } .fit .tn { white-space: nowrap; } .tile { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: rgb(255 255 255 / .16); transition: background-color .2s, color .2s; } li.on .tile { background: #dfe9da; color: var(--ink); }

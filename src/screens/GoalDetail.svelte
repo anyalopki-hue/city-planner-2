@@ -16,6 +16,7 @@
   import { overlays } from "../ui/overlay.svelte";
   import Panel from "../ui/Panel.svelte";
   import { hint } from "../ui/Tip.svelte";
+  import { size } from "../ui/size";
   let { goal: g }: { goal: Goal } = $props(); let naming = $state(false), step = $state(""), w = $state(400);
   const HNAME: Record<Horizon, string> = { day: "Day", week: "Week", month: "Month", quarter: "Quarter", year: "Year", custom: "Own dates" }, NEXT: Partial<Record<Horizon, Horizon>> = { year: "quarter", custom: "month", quarter: "month", month: "week", week: "day" };
   const d = $derived(store.data), p = $derived(progressAt(d, g, store.today)), f = $derived(forecast(d, g, store.today)), cat = $derived(d.categories.find((c) => c.id === g.categoryId)), parent = $derived(d.goals.find((x) => x.id === g.parentId)), steps = $derived(milestonesOf(d, g.id)), stages = $derived(stagesOf(d, g.id)), tasks = $derived(linkedTasks(d, g.id).sort((a, b) => +!!a.doneOn - +!!b.doneOn || ((a.date ?? "9") < (b.date ?? "9") ? -1 : 1))), habits = $derived(linkedHabits(d, g.id));
@@ -33,7 +34,7 @@
   {#if f}<p class="small fc" class:late={f.late}>{f.late ? t("At this pace around {day}, later than planned.", { day: date(f.date, store.s, yearOf(f.date) !== yearOf(store.today)) }) : t("At this pace around {day}.", { day: date(f.date, store.s, yearOf(f.date) !== yearOf(store.today)) })}</p>{/if}
   {#if g.why}<blockquote class="serif"><i>{g.why}</i></blockquote>{/if}
   {#if g.description}<p class="text">{g.description}</p>{/if}
-  {#if g.history.length > 1 || g.type === "steps" || g.type === "regular"}<div class="chart" bind:clientWidth={w}><svg width={w} height={H} viewBox="0 0 {w} {H}" aria-hidden="true"><path class="ax" d="M0 {H - 1.5}H{w}M0 2H{w}" /><path class="ar" d="{path}L{w} {H - 2}L0 {H - 2}Z" /><path class="ln" d={path} /></svg></div>{/if}
+  {#if g.history.length > 1 || g.type === "steps" || g.type === "regular"}<div class="chart" {@attach size((a) => (w = a))}><svg width={w} height={H} viewBox="0 0 {w} {H}" aria-hidden="true"><path class="ax" d="M0 {H - 1.5}H{w}M0 2H{w}" /><path class="ar" d="{path}L{w} {H - 2}L0 {H - 2}Z" /><path class="ln" d={path} /></svg></div>{/if}
 
   {#if g.type === "steps" || steps.length}<h3 class="cap">{t("Steps")}</h3><ul>{#each steps as m (m.id)}<li class="st" class:done={m.doneOn}><Check on={!!m.doneOn} size={20} label={m.title} onclick={() => store.toggleMilestone(m.id)} /><span class="grow">{m.title}</span>{#if m.doneOn}<span class="small dim">{date(m.doneOn, store.s)}</span>{/if}<button class="orb bare" aria-label={t("Remove the step")} onclick={() => store.act((x) => ({ milestones: x.milestones.filter((y) => y.id !== m.id) }), t("Step removed"))}><Icon name="x" size={15} /></button></li>{/each}</ul><form class="addstep" onsubmit={add}><Icon name="plus" size={17} stroke={2} /><input bind:value={step} placeholder={t("Add a step")} aria-label={t("Add a step")} maxlength="200" enterkeyhint="done" /></form>{/if}
 

@@ -2,15 +2,18 @@
   import { getContext, onMount, type Snippet } from "svelte";
   import { t } from "../lib/i18n.svelte";
   import Icon from "./Icon.svelte";
-  import { drawer, veil } from "./motion";
+  import { drawer, growing, phone, veil } from "./motion";
   import { type Open, overlays } from "./overlay.svelte";
   /** A panel over the page: from the right on a wide screen, from below on a phone, or in the middle. */
-  let { title, children, onclose, foot, head, center = false, side = "right", width = 440, bare = false, alone = false }: { title: string; children: Snippet; onclose: () => void; foot?: Snippet; head?: Snippet; center?: boolean; side?: "left" | "right"; width?: number; bare?: boolean; /** It decides itself what closing means. */ alone?: boolean } = $props();
+  let { title, children, onclose, foot, head, center = false, side = "right", width = 440, bare = false, tall = false, still = false, alone = false }: { title: string; children: Snippet; onclose: () => void; foot?: Snippet; head?: Snippet; center?: boolean; side?: "left" | "right"; width?: number; bare?: boolean; /** On a phone: one height, whatever is inside. */ tall?: boolean; /** What is typed in stays where it is while the results change. */ still?: boolean; /** It decides itself what closing means. */ alone?: boolean } = $props();
   const layer = getContext<Open | undefined>("layer"); let pushed = false; const how = () => (pushed ? "down" : layer && overlays.swapped === layer.key ? "swap" : "");
   let box: HTMLElement, body = $state<HTMLElement>();
   /* The cross leaves everything and returns to the section; Escape, the page around and a push downwards close this panel; the arrow goes one step back. */
   const plain = $derived(alone || !layer), nested = $derived(!plain && (!!layer!.prev || overlays.deep(layer!.key) > 0)); let deep = $state(false); $effect.pre(() => { if (nested) deep = true; });
   const leave = () => { if (plain) onclose(); else overlays.leave(Math.max(0, overlays.deep(layer!.key))); }, all = () => { if (plain) onclose(); else overlays.leave(0); };
+  onMount(() => growing(box, () => center || phone()));
+  /* In the middle the top edge is held, from below the height it opened with. */
+  onMount(() => { if (!still) return; let most = 0; const hold = () => { for (const x of ["align-self", "margin-top", "--hold"]) box.style.removeProperty(x); most = Math.max(most, box.offsetHeight); if (phone()) box.style.setProperty("--hold", `${most}px`); else { const y = Math.max(0, (box.parentElement!.clientHeight - 28 - most) / 2); box.style.alignSelf = "flex-start"; box.style.marginTop = `${y}px`; } }; hold(); addEventListener("resize", hold); return () => removeEventListener("resize", hold); });
   onMount(() => {
     const was = document.activeElement as HTMLElement | null; const first = box.querySelector<HTMLElement>("[data-focus]"); /* A form for something new is ready to type in on a phone as well. */ (first && (first.dataset.focus === "new" || matchMedia("(hover: hover)").matches) ? first : box).focus({ preventScroll: true });
     /* The focus goes back to where the panel came from, unless something else has it by now. */
@@ -35,7 +38,7 @@
 <div class="wrap" class:center class:left={side === "left"}>
   <button class="veil" tabindex="-1" aria-label={t("Close")} onclick={leave} transition:veil></button>
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div class="sheet glass" class:held class:bare role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={box} style:--w="{width}px" style:translate={drag ? `0 ${drag}px` : ""} transition:drawer={{ center, side, from: layer?.from, how }} onkeydown={key} ontouchstart={down} ontouchend={up} ontouchcancel={up}>
+  <div class="sheet glass" class:held class:bare class:tall role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={box} style:--w="{width}px" style:translate={drag ? `0 ${drag}px` : ""} transition:drawer={{ center, side, from: layer?.from, how }} onkeydown={key} ontouchstart={down} ontouchend={up} ontouchcancel={up}>
     <span class="grab" aria-hidden="true"></span>
     {#if !bare}<header>{#if deep}<button class="orb bare back" aria-label={t("Back")} title={t("Back")} onclick={() => overlays.back()}><Icon name="prev" size={19} stroke={2} /></button>{/if}{#if head}{@render head()}{:else}<h2 class="serif">{title}</h2>{/if}<button class="orb" aria-label={t("Close")} onclick={all}><Icon name="x" size={18} /></button></header>{/if}
     <div class="body scroll" bind:this={body}>{@render children()}</div>
@@ -52,7 +55,7 @@
   .body { flex: 1; min-height: 0; padding: 4px 24px 24px; } .bare .body { padding: 0; display: flex; flex-direction: column; } footer { display: flex; align-items: center; gap: 10px; padding: 14px 24px 18px; border-top: 1px solid var(--line-soft); }
   .grab { display: none; }
   @media (max-width: 760px) {
-    .wrap, .wrap.center, .wrap.left { padding: 0; align-items: flex-end; } .wrap .sheet, .wrap:not(.center) .sheet, .wrap.center .sheet { width: 100%; height: auto; max-height: calc(100dvh - 34px - env(safe-area-inset-top) - var(--kb, 0px)); border-radius: 26px 26px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: translate .3s var(--ease); } .sheet.held { transition: none; } :global(.typing) .wrap .sheet, :global(.typing) .wrap.center .sheet { padding-bottom: 0; }
+    .wrap, .wrap.center, .wrap.left { padding: 0; align-items: flex-end; } .wrap .sheet, .wrap:not(.center) .sheet, .wrap.center .sheet { --full: calc(100dvh - 34px - env(safe-area-inset-top) - var(--kb, 0px)); width: 100%; height: auto; min-height: min(var(--hold, 0px), var(--full)); max-height: var(--full); border-radius: 26px 26px 0 0; padding-bottom: env(safe-area-inset-bottom); transition: translate .3s var(--ease); } .sheet.held { transition: none; } .wrap .sheet.tall, .wrap:not(.center) .sheet.tall { height: var(--full); } :global(.typing) .wrap .sheet, :global(.typing) .wrap.center .sheet { padding-bottom: 0; }
     .grab { display: block; position: absolute; top: 7px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: rgb(255 255 255 / .28); } header { padding: 22px 16px 10px 20px; } .body { padding: 4px 20px 22px; } footer { padding: 12px 20px; }
   }
 </style>

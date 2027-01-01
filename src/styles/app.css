@@ -10,7 +10,7 @@
   --r: 23px; --r-s: 12px; --gap: 13px; --pad: 20px;
   --ease: cubic-bezier(.22, .8, .26, 1); --ease-in-out: cubic-bezier(.5, 0, .2, 1); --soft: cubic-bezier(.3, .9, .3, 1);
   --t-press: .13s; --t-check: .19s; --t-view: .26s; --t-panel: .34s; --t-chart: .7s;
-  --rail: 89px; --edge: 24px; --bar: 0px; --field-w: 100vw; --field-h: 100vh; color-scheme: dark;
+  --rail: 89px; --edge: 24px; --bar: 0px; --field-w: 100vw; color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
 /* The place of the scrollbar is kept, so nothing shifts between a long and a short section or behind an open panel. */
@@ -44,7 +44,9 @@ ul, ol { list-style: none; padding: 0; } a { color: inherit; } h1, h2, h3 { font
 
 /* ——— layer 2: matte panels ——— */
 .panel { position: relative; border-radius: var(--r); isolation: isolate; box-shadow: 0 1px 2px rgb(5 5 12 / .16), 0 18px 40px -24px rgb(5 5 12 / .5); }
-.panel::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--field); background-size: var(--field-w) var(--field-h); background-position: calc(-1px * var(--x, 0)) calc(-1px * var(--y, 0)); box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 0 var(--rim-top); }
+/* They belong to the panel alone. Not inherited, a new value leaves everything inside the panel untouched. */
+@property --x { syntax: "*"; inherits: false; } @property --y { syntax: "*"; inherits: false; } @property --field-h { syntax: "*"; inherits: false; }
+.panel::before { --x: inherit; --y: inherit; --field-h: inherit; content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--field); background-size: var(--field-w) var(--field-h, 100vh); background-position: calc(-1px * var(--x, 0)) calc(-1px * var(--y, 0)); box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 0 var(--rim-top); }
 .panel::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--grain); opacity: .15; pointer-events: none; }
 /* A faint light follows the pointer across the panel under it. */
 .lamp { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .5s var(--ease); } .lamp.lit { opacity: 1; } .lamp i { position: absolute; left: -300px; top: -300px; width: 600px; height: 600px; background: radial-gradient(300px circle, rgb(255 250 240 / .045), transparent 72%); will-change: transform; }
@@ -53,6 +55,9 @@ ul, ol { list-style: none; padding: 0; } a { color: inherit; } h1, h2, h3 { font
 
 /* ——— layer 3: glass that floats over content ——— */
 .glass { position: relative; isolation: isolate; background: linear-gradient(170deg, rgb(110 114 132 / .5), rgb(60 68 81 / .56)); -webkit-backdrop-filter: blur(26px) saturate(1.35); backdrop-filter: blur(26px) saturate(1.35); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), inset 0 1px 0 rgb(255 255 255 / .2), 0 2px 6px rgb(4 4 10 / .14), 0 26px 56px -22px rgb(4 4 10 / .6); }
+
+/* A row that leaves keeps its place in the list while it folds away, so what stands below comes up with it. */
+li[inert] { position: relative !important; }
 
 /* ——— controls ——— */
 .press { transition: transform var(--t-press) var(--ease), background-color .2s, box-shadow .2s, opacity .2s, color .2s; } .press:active { transform: scale(.985, .97); }
