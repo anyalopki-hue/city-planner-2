@@ -6,6 +6,7 @@ import { emptyData, newGoal, newHabit, newTask, normalize } from "../../src/lib/
 import { habitsOn } from "../../src/lib/habits";
 import { habitDays } from "../../src/lib/metrics";
 import type { store as Store } from "../../src/lib/store.svelte";
+import { sketch } from "../../src/lib/sketch";
 import { toSeries } from "../../src/lib/tasks";
 
 let s: typeof Store; const wait = (n = 260) => new Promise((r) => setTimeout(r, n));
@@ -50,4 +51,9 @@ test("an entry deleted for good takes its photo along: undo brings it back, the 
   await s.start("own"); const id = (await s.addFile(new Blob(["x"], { type: "image/png" }), "photo"))!, day = addDays(s.today, -3); s.writeEntry(day, { html: "<p>with a photo</p>", files: [id] }); const e = s.entryOf(day)!, has = () => s.data.attachments.some((a) => a.id === id), key = `own/${id}`;
   s.trashEntry(e.id); s.scrap([e.id]); expect(has()).toBe(false); s.undo(); expect(has()).toBe(true); await s.save(); await s.start("own"); await wait(); expect(await db.get("files", key)).toBeTruthy();
   s.scrap([e.id]); await s.save(); await s.start("own"); await wait(); expect(has()).toBe(false); expect(await db.get("files", key)).toBeUndefined();
+});
+test("what was read from a few sentences is added as one step and taken back as one", async () => {
+  await s.start("own"); const was = s.data, l = sketch("Каждый день пью воду. Накопить 5000 долларов за год. Оплатить квартиру каждый месяц. Завтра позвонить в банк", { today: s.today, categories: s.data.categories, currency: "USD" }); s.fill(l);
+  const d = s.data; expect([d.habits.length - was.habits.length, d.goals.length - was.goals.length, d.series.length - was.series.length, d.tasks.length - was.tasks.length]).toEqual([1, 1, 1, 2]); expect(normalize(JSON.parse(JSON.stringify(d))).dropped).toBe(0);
+  s.undo(); expect([s.data.habits.length, s.data.goals.length, s.data.series.length, s.data.tasks.length]).toEqual([was.habits.length, was.goals.length, was.series.length, was.tasks.length]);
 });

@@ -40,7 +40,7 @@
               {#if naming === x.id}<div class="gb"><span class="line"><b class="grow"><Rename value={x.title} onsave={(title) => store.editGoal(x.id, { title })} onclose={() => (naming = "")} /></b>{@render part()}</span>{@render rest()}</div>
               {:else}<button class="gb" onclick={(e) => tap.click(e, () => store.go("goals", open?.id === x.id ? "" : x.id))} ondblclick={(e) => tap.double(e, () => (naming = x.id))}><span class="line"><b data-name>{x.title}</b>{@render part()}</span>{@render rest()}</button>{/if}</li>{/each}
             {#if !g.list.length}<li class="none small dim">{t("No goals here yet.")}</li>{/if}</ul></section>{/each}
-        {#if !groups.length}<p class="empty">{level === "done" ? t("Goals you reach will stay here.") : t("Nothing on this level yet. A year goal can be split into quarters, months, weeks and days.")}</p>{/if}
+        {#if !groups.length}<p class="empty">{level === "done" ? t("Goals you reach will stay here.") : t("Nothing on this level yet. A year goal can be split into quarters, months, weeks and days.")}</p>{#if level !== "done"}<button class="btn sm" onclick={() => overlays.open({ kind: "fill", hint: "goal" })}>{t("Say it in your own words")}</button>{/if}{/if}
       </Panel>
     </div>
     {#if open}{#key open.id}<div class="detail" in:unfold><GoalDetail goal={open} /></div>{/key}

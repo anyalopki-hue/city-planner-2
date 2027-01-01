@@ -4,7 +4,7 @@ import { source, type Source } from "./origin";
 export type Overlay =
   | { kind: "task"; id: string; draft?: Partial<import("../lib/types").Task> } | { kind: "habit"; id: string; category?: string } | { kind: "goal"; id: string; draft?: Partial<import("../lib/types").Goal> } | { kind: "goalValue"; id: string }
   | { kind: "unfinished" } | { kind: "done" } | { kind: "energy" } | { kind: "metric"; id: string } | { kind: "metrics" } | { kind: "phrases" } | { kind: "sphere"; id: string } | { kind: "day"; day: string }
-  | { kind: "wrapped"; span?: "day" | "week" | "month" | "year"; day?: string } | { kind: "settings"; tab?: string } | { kind: "assistant" } | { kind: "inbox" } | { kind: "focus"; id: string } | { kind: "plan" } | { kind: "command"; text?: string } | { kind: "more" } | { kind: "offday"; day: string } | { kind: "profile" } | { kind: "transfer" };
+  | { kind: "wrapped"; span?: "day" | "week" | "month" | "year"; day?: string } | { kind: "settings"; tab?: string } | { kind: "assistant" } | { kind: "fill"; text?: string; hint?: import("../lib/sketch").Kind } | { kind: "inbox" } | { kind: "focus"; id: string } | { kind: "plan" } | { kind: "command"; text?: string } | { kind: "more" } | { kind: "offday"; day: string } | { kind: "profile" } | { kind: "transfer" };
 export type Open = Overlay & { key: number; /** What it grew out of. */ from: Source | null; /** The step before this one, when it took its place. */ prev?: Overlay };
 /** A form that can hold changes nobody has saved yet. */
 export interface Guard { dirty: () => boolean; /** False while something needed is still missing. */ ready: () => boolean; save: () => void }

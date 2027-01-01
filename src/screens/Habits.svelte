@@ -54,7 +54,7 @@
             {:else}<span class="meter grow"><i style:width="{r.percent ?? 0}%"></i></span><span class="n tn wide">{num(r.count)} {word(r.count, "day")}</span><span class="n tn">{r.percent === null ? "–" : r.percent + "%"}</span>{/if}
           </li>{/each}</ul>
       {/each}
-      {#if !list.length}<p class="empty">{old ? t("Nothing in the archive.") : t("A habit can be a tick, a number of glasses, minutes, money or something you stay away from. Start with one.")}</p>{/if}
+      {#if !list.length}<p class="empty">{old ? t("Nothing in the archive.") : t("A habit can be a tick, a number of glasses, minutes, money or something you stay away from. Start with one.")}</p>{#if !old && !habitsOf(store.data).length}<button class="btn sm" onclick={() => overlays.open({ kind: "fill", hint: "habit" })}>{t("Say it in your own words")}</button>{/if}{/if}
       <footer>{#if gone || old}<button class="btn quiet sm" onclick={() => (old = !old)}><Icon name="archive" size={16} />{old ? t("Back to habits") : t("Archive · {n}", { n: gone })}</button>{/if}<button class="btn quiet sm" onclick={() => overlays.open({ kind: "offday", day: store.today })}><Icon name="moon" size={16} />{t("Day off")}</button></footer>
     </Panel>
     {#if open}{#key open.id}<div class="detail" in:unfold><HabitDetail habit={open} /></div>{/key}{/if}

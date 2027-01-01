@@ -33,7 +33,7 @@
         {:else}<div class="grow"><button class="nm" onclick={() => store.go("habits", h.id)}>{h.name}</button><span class="small dim tn">{num(n)} / {num(planOn(h, store.day).target)} {h.type === "money" ? store.s.currency : unitWord(planOn(h, store.day).target, h.unit)}</span></div><div class="step"><button class="orb" aria-label={t("Less")} disabled={!n} onclick={() => store.setAmount(h, store.day, n - h.step)}><Icon name="minus" size={16} stroke={2.2} /></button><button class="orb" aria-label={t("More of it")} onclick={() => store.setAmount(h, store.day, n + h.step)}><Icon name="plus" size={16} stroke={2.2} /></button></div>{/if}
       </li>{/each}
   </ul>
-  {#if !list.length}<p class="empty">{habitsOf(store.data).length ? t("No habits planned for this day.") : t("Small things you want to repeat will wait here.")}</p>{/if}
+  {#if !list.length}<p class="empty">{habitsOf(store.data).length ? t("No habits planned for this day.") : t("Small things you want to repeat will wait here.")}</p>{#if !habitsOf(store.data).length}<button class="btn sm say" onclick={() => overlays.open({ kind: "fill", hint: "habit" })}>{t("Say it in your own words")}</button>{/if}{/if}
   <button class="add press" onclick={() => overlays.open({ kind: "habit", id: "" })}><Icon name="plus" size={18} stroke={2} />{t("Add a habit")}</button>
 </Panel>
 
@@ -44,6 +44,6 @@
   .tile { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: rgb(255 255 255 / .16); transition: background-color .22s var(--ease), color .2s, transform var(--t-press) var(--ease); } .on .tile { background: #dfe9da; color: var(--ink); }
   .nm { display: block; font-size: 16px; font-weight: 500; line-height: 1.28; min-width: 0; overflow-wrap: anywhere; } button.nm.grow { align-self: stretch; } .v { font-weight: 500; font-size: 15px; }
   .cells { display: grid; grid-template-columns: repeat(6, 29px); gap: 5px; margin-top: 7px; } .cell { position: relative; width: 29px; height: 33px; display: grid; place-items: center; border-radius: 9px; background: rgb(255 255 255 / .1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18); transition: background-color .2s, color .2s, transform var(--t-press) var(--ease); } .cell.full { background: #dfe9da; color: var(--ink); box-shadow: none; } .step { display: flex; gap: 8px; }
-  .add { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 54px; padding-left: 13px; font-weight: 550; color: var(--t2); } @media (hover: hover) { .add:hover { color: #fff; } .cell:hover:not(.full) { background: rgb(255 255 255 / .26); } }
+  .say { margin: 0 0 16px; } .add { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 54px; padding-left: 13px; font-weight: 550; color: var(--t2); } @media (hover: hover) { .add:hover { color: #fff; } .cell:hover:not(.full) { background: rgb(255 255 255 / .26); } }
   @media (max-width: 760px) { :global(.panel.ht) { padding: 14px 16px 8px; } .cells { grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 7px; max-width: 200px; } .cell { width: auto; height: 42px; border-radius: 11px; } .when .orb { width: 36px; height: 36px; } }
 </style>

@@ -3,10 +3,11 @@ import { yearOf } from "./dates";
 import { goalAlive, goalTotal, progressAt } from "./goals";
 import { count, date, duration, t, weekdayName } from "./i18n.svelte";
 import { type Parsed, parseTask } from "./parse";
+import { sketch } from "./sketch";
 import { store } from "./store.svelte";
 import { goalValue } from "./words";
 /** What an answer can carry. A provider never changes the planner: it returns moves or a task, and the user confirms them. */
-export interface Answer { text: string; tasks?: string[]; goals?: string[]; moves?: Move[]; task?: Parsed; lines?: string[] }
+export interface Answer { text: string; tasks?: string[]; goals?: string[]; moves?: Move[]; task?: Parsed; lines?: string[]; /** Words that describe several habits, goals or tasks; the panel that reads them opens next. */ fill?: string }
 /** Another provider, such as a language model behind the user's own server, can be added to PROVIDERS. It must say what it would send before it sends anything. */
 export interface Provider { id: string; name: string; /** True when questions leave this device. */ remote: boolean; ready: () => boolean; ask: (q: string) => Promise<Answer> }
 export const ASKS = ["What should I do now?", "Plan my day", "Even out my week", "How is my week going?", "Which goals need attention?"] as const;
@@ -25,6 +26,7 @@ export const local: Provider = {
     const add = q.match(/^\s*(?:add|remind me to|remind me|добавь(?:\s+задачу)?|напомни(?:\s+мне)?|создай(?:\s+задачу)?)[:\s]+(.+)$/iu); if (add) { const p = parseTask(add[1]!, day, store.s.dateFormat === "mdy"); return { text: t("Shall I add this?"), task: { ...p, date: p.date ?? day } }; }
     const word = s.replace(/^(?:find|search|show|найди|покажи|поиск)\s+/u, ""), hit = d.tasks.filter((x) => !x.trashedAt && word.length > 1 && x.title.toLowerCase().includes(word)).slice(0, 6), g = d.goals.filter((x) => !x.trashedAt && word.length > 1 && x.title.toLowerCase().includes(word)).slice(0, 4);
     if (hit.length || g.length) return { text: t("Found in your planner:"), tasks: hit.map((x) => x.id), goals: g.map((x) => x.id) };
+    const l = sketch(q, { today: day, categories: d.categories }).filter((x) => x.sure); if (l.length > 1 || l.some((x) => x.kind !== "task")) return { text: "", fill: q };
     return { text: t("I can only follow simple rules here: suggest what to do now, plan a day or a week, look at goals, find things, or add a task when you write “add …”.") };
   },
 };

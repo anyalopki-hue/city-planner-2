@@ -1,4 +1,5 @@
 import { addDays, clockIn, todayIn, weekDays } from "./dates";
+import type { Found } from "./sketch";
 import { db, disk } from "./db";
 import { demoData, DEMO_DAY, DEMO_TIME } from "./demo";
 import { APP, emptyData, newEntry, newTask, normalize, readBackup, uid, Unreadable, VERSION } from "./doc";
@@ -141,11 +142,16 @@ class Store {
   }
   task = (id: string) => this.real(this.data, id)?.task ?? null;
   addTask(v: Partial<Task>, text = "") { const n = newTask(v); this.act((d) => ({ tasks: [...d.tasks, n] }), text); return n.id; }
-  /** Saves a line that was read by the parser, with the place it was typed in as the default. */
-  quick(p: Parsed, place: Partial<Task> = {}, text = "") {
+  private parsed(p: Parsed, place: Partial<Task> = {}) {
     const task = newTask({ ...place, title: p.title, ...(p.date ? { date: p.date } : {}), ...(p.time ? { time: p.time, period: null } : {}), ...(p.minutes ? { minutes: p.minutes } : {}), ...(p.period ? { period: p.period } : {}), ...(p.deadline ? { deadline: p.deadline } : {}), ...(p.priority ? { priority: p.priority } : {}), tags: [...new Set([...(place.tags ?? []), ...p.tags])] });
-    if (p.rule) { const r = toSeries(task, p.rule, task.date ?? this.today); this.act((d) => ({ tasks: [...d.tasks, r.task], series: [...d.series, r.series] }), text); return r.task.id; }
-    this.act((d) => ({ tasks: [...d.tasks, task] }), text); return task.id;
+    return p.rule ? toSeries(task, p.rule, task.date ?? this.today) : { task, series: null };
+  }
+  /** Saves a line that was read by the parser, with the place it was typed in as the default. */
+  quick(p: Parsed, place: Partial<Task> = {}, text = "") { const r = this.parsed(p, place); this.act((d) => ({ tasks: [...d.tasks, r.task], ...(r.series ? { series: [...d.series, r.series] } : {}) }), text); return r.task.id; }
+  /** Adds everything that was read from a few sentences, as one step to undo. */
+  fill(list: Found[]) {
+    const of = (k: Found["kind"]) => list.filter((f) => f.kind === k), made = of("task").map((f) => this.parsed(f.task)), series = made.flatMap((r) => (r.series ? [r.series] : [])), now = Date.now(), top = (l: { sort: number }[]) => Math.max(0, ...l.map((x) => x.sort)) + 1;
+    this.act((d) => ({ ...(of("habit").length ? { habits: [...d.habits, ...of("habit").map((f, i) => ({ ...f.habit, id: uid(), sort: top(d.habits) + i }))] } : {}), ...(of("goal").length ? { goals: [...d.goals, ...of("goal").map((f, i) => ({ ...f.goal, id: uid(), sort: top(d.goals) + i }))] } : {}), ...(made.length ? { tasks: [...d.tasks, ...made.map((r, i) => ({ ...r.task, sort: now + i }))] } : {}), ...(series.length ? { series: [...d.series, ...series] } : {}) }), t("Added: {n}", { n: list.length }));
   }
   edit(id: string, v: Partial<Task>, text = "") { return this.act((d) => { const r = this.real(d, id); return r ? { tasks: r.tasks.map((x) => (x.id === id ? { ...x, ...v } : x)) } : {}; }, text); }
   editMany(ids: string[], v: Partial<Task> | ((t: Task) => Partial<Task>), text = "") { this.act((d) => { let tasks = d.tasks; for (const id of ids) { const r = this.real({ ...d, tasks }, id); if (r) tasks = r.tasks.map((x) => (x.id === id ? { ...x, ...(typeof v === "function" ? v(x) : v) } : x)); } return { tasks }; }, text); }
